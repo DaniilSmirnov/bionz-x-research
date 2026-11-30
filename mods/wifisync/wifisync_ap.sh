@@ -116,8 +116,14 @@ load_wlan() {
   fi
   echo "$2" > "$DIR/opmode"
 }
+# Associated and keyed: wpa_cli when the firmware has it, else the carrier
+# (operstate goes "up" only after the WPA handshake).
 sta_completed() {
-  wpa_cli -p "$DIR/ctrl" -i "$IFACE" status 2>/dev/null | grep -q 'wpa_state=COMPLETED'
+  if command -v wpa_cli >/dev/null 2>&1; then
+    wpa_cli -p "$DIR/ctrl" -i "$IFACE" status 2>/dev/null | grep -q 'wpa_state=COMPLETED'
+  else
+    read -r st 2>/dev/null < /sys/class/net/$IFACE/operstate && [ "$st" = up ]
+  fi
 }
 wlan_ip() {
   ifconfig "$IFACE" 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -n 1
