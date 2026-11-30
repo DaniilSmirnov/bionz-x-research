@@ -13,6 +13,7 @@ The same code backs the offline host-server test matrix
 Examples:
     python -m tools.research.wifisync_client --host 192.168.122.1 --out .\\photos --once
     python -m tools.research.wifisync_client --host 192.168.122.1 --watch
+    python -m tools.research.wifisync_client --discover --watch   (camera in mode=sta)
 """
 from __future__ import annotations
 
@@ -317,9 +318,61 @@ def sha256_file(path: Path) -> str:
     return _sha256_file(Path(path))
 
 
+def local_ipv4_networks() -> list:
+    """IPv4 networks of this host's up interfaces (no loopback, at most /22)."""
+    import ipaddress
+    import re
+    import subprocess
+
+    nets = []
+    try:
+        out = subprocess.run(["ifconfig"], capture_output=True, text=True, timeout=5).stdout
+    except (OSError, subprocess.SubprocessError):
+        out = ""
+    for addr, mask in re.findall(r"inet (?:addr:)?(\d+\.\d+\.\d+\.\d+)\s+(?:netmask|Mask:)\s*(0x[0-9a-f]+|[\d.]+)", out):
+        if addr.startswith("127.") or addr.startswith("169.254."):
+            continue
+        if mask.startswith("0x"):
+            mask = str(ipaddress.IPv4Address(int(mask, 16)))
+        net = ipaddress.IPv4Network(f"{addr}/{mask}", strict=False)
+        if net.prefixlen < 22:
+            net = ipaddress.IPv4Network(f"{addr}/24", strict=False)
+        nets.append((ipaddress.IPv4Address(addr), net))
+    return nets
+
+
+def discover(port: int = DEFAULT_PORT, timeout: float = 0.4) -> list:
+    """Find WiFiSync cameras on the local networks: TCP :port, then /status."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    def probe(host: str):
+        try:
+            with socket.create_connection((host, port), timeout=timeout):
+                pass
+            c = http.client.HTTPConnection(host, port, timeout=3)
+            c.request("GET", "/status")
+            r = c.getresponse()
+            st = json.loads(r.read())
+            c.close()
+            if r.status == 200 and "camera_id" in st:
+                return host, st
+        except (OSError, ValueError, http.client.HTTPException):
+            return None
+        return None
+
+    hosts = []
+    for own, net in local_ipv4_networks():
+        hosts += [str(h) for h in net.hosts() if h != own]
+    with ThreadPoolExecutor(max_workers=64) as pool:
+        return [r for r in pool.map(probe, hosts) if r]
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--host", required=True)
+    g = ap.add_mutually_exclusive_group(required=True)
+    g.add_argument("--host")
+    g.add_argument("--discover", action="store_true",
+                   help="find the camera on this host's networks (camera joined a hotspot/router)")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--state", type=Path, default=DEFAULT_STATE)
@@ -330,6 +383,14 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     if not a.once and not a.watch:
         a.once = True
+    if a.discover:
+        found = discover(a.port)
+        if not found:
+            print("wifisync: no camera found on " +
+                  ", ".join(str(n) for _, n in local_ipv4_networks()), file=sys.stderr)
+            return 1
+        a.host = found[0][0]
+        print(f"wifisync: camera at {a.host}", file=sys.stderr)
 
     client = WifiSyncClient(a.host, a.port, a.out, a.state, a.timeout)
     try:

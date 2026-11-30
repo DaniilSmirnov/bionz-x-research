@@ -1451,6 +1451,44 @@ static void copy_val(char *dst, uint32_t cap, const char *v, uint32_t n) {
  * the menu thread while the worker reads custom_folder, and clearing it
  * there for a moment let the worker switch folders and drop the delivered
  * record. */
+/* Station-mode keys (mode=, sta_*) are not used by the mod itself: they are
+ * handed to ap.sh unchanged through /tmp_bt/wifisync/sta.cfg (whole or not
+ * at all, like the effective config). Without any, mode=ap is written. */
+static void write_sta_cfg(const char *text) {
+    char out[512];
+    uint32_t o = 0;
+    const char *p = text;
+    uint32_t lines = 0;
+    while (p && *p && lines++ < WS_CFG_MAX_LINES) {
+        const char *line = p;
+        uint32_t n = 0, keep;
+        while (*p && *p != '\n') p++;
+        while (line + n < p && (line[n] == ' ' || line[n] == '\t')) n++;
+        keep = (p - (line + n) >= 5 && line[n] == 'm' && line[n + 1] == 'o' && line[n + 2] == 'd' &&
+                line[n + 3] == 'e' && line[n + 4] == '=') ||
+               (p - (line + n) >= 4 && line[n] == 's' && line[n + 1] == 't' && line[n + 2] == 'a' &&
+                line[n + 3] == '_');
+        if (keep) {
+            const char *q = line + n;
+            uint32_t len = (uint32_t)(p - q);
+            while (len && (q[len - 1u] == '\r' || q[len - 1u] == ' ')) len--;
+            if (o + len + 2u < sizeof(out)) {
+                for (uint32_t i = 0; i < len; i++) out[o++] = q[i];
+                out[o++] = '\n';
+            }
+        }
+        if (*p == '\n') p++;
+    }
+    if (o == 0) {
+        const char *d = "mode=ap\n";
+        while (*d) out[o++] = *d++;
+    }
+    if (write_file("/tmp_bt/wifisync/sta.cfg.m", out, o, 0) == 0)
+        (void)sc3(SYS_rename, (int)"/tmp_bt/wifisync/sta.cfg.m", (int)"/tmp_bt/wifisync/sta.cfg", 0);
+}
+
+/* Read A:/mods/wifisync.cfg through Fsys (read-only); without it on the card,
+ * /tmp_bt/mods/wifisync.cfg (RAM, pushed over the USB debugger). */
 static int load_config(ws_config *c) {
     char path[WS_PATH_MAX];
     void *h = 0;
@@ -1468,10 +1506,23 @@ static int load_config(ws_config *c) {
             buf[n] = 0;
             folder = ws_parse_cfg(c, buf);
             platform_log("config_sd", (uint32_t)n);
+            write_sta_cfg(buf);
+            return folder;
         }
-    } else {
-        platform_log("config_default", 0);
     }
+    {
+        uint32_t n = 0;
+        if (read_file("/tmp_bt/mods/wifisync.cfg", buf, sizeof(buf), &n) == 0 && n > 0) {
+            if (n > sizeof(buf) - 1u) n = sizeof(buf) - 1u;
+            buf[n] = 0;
+            folder = ws_parse_cfg(c, buf);
+            platform_log("config_tmp", n);
+            write_sta_cfg(buf);
+            return folder;
+        }
+    }
+    platform_log("config_default", 0);
+    write_sta_cfg(0);
     return folder;
 }
 

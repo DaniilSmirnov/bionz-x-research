@@ -86,6 +86,18 @@ derived from `sizeof(struct ws_mod_state)`.
    The first ON takes a few seconds (module load + AP start).
 4. Join `A6400-5G-SYNC` from the phone/PC and open `http://192.168.122.1:8765/status`.
 
+### Station mode (join a phone hotspot or a router)
+
+With `mode=sta` and `sta_ssid` / `sta_psk` in `wifisync.cfg`, `ap.sh up` loads
+`bcmdhd` in station mode (`op_mode=1`), joins that network with
+`wpa_supplicant` and takes an address with `udhcpc` (or `dhclient`), or uses a
+fixed `sta_ip` / `sta_mask` / `sta_gw`. The mod passes the `mode=` and `sta_*`
+lines unchanged to `ap.sh` in `/tmp_bt/wifisync/sta.cfg`; `ap.state` then holds
+`mode=sta ssid=... ip=...`. The PC client finds the camera with `--discover`
+(TCP `:8765` and `/status` on the host's own networks). When the card has no
+`mods/wifisync.cfg`, the mod reads `/tmp_bt/mods/wifisync.cfg`, which can be
+pushed over the USB debugger. **Not run on a camera yet.**
+
 **Turn WiFiSync OFF before powering the camera off.** OFF drops the AP,
 unloads `bcmdhd` and drives WL_REG_ON low.
 
