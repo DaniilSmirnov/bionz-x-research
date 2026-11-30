@@ -109,4 +109,13 @@ if [ $((CODE + BSS_ALIGNED)) -gt $((1024 * 1024)) ]; then
   exit 1
 fi
 
+# Station-mode DHCP client: a static, libc-free ARM Linux binary (the firmware
+# has no DHCP client). Pushed next to the mod: /tmp_bt/mods/wifisync_dhcpc.
+DHCPC_CC=arm-linux-gnueabi-gcc
+command -v arm-none-eabi-gcc >/dev/null 2>&1 && DHCPC_CC=arm-none-eabi-gcc
+"$DHCPC_CC" -marm -mcpu=cortex-a5 -mfloat-abi=soft -Os -ffreestanding -fno-builtin -nostdlib \
+  -nostartfiles -static -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables \
+  -Wall -Wextra -Werror -Wl,-e,_start -Wl,--build-id=none -Wl,-Ttext-segment=0x10000 \
+  "$MD/wifisync_dhcpc.c" -lgcc -o "$OUT/wifisync_dhcpc"
+
 sha256sum "$OUT/WiFiSync.mod" > "$OUT/WiFiSync.mod.sha256"

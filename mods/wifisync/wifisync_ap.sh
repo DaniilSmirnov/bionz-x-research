@@ -176,7 +176,33 @@ sta_up() {
     ifconfig "$IFACE" "$sip" netmask "$smask" up
     [ -n "$sgw" ] && route add default gw "$sgw" "$IFACE" 2>>"$LOG"
   else
-    if command -v udhcpc >/dev/null 2>&1; then
+    # Our own DHCP client (wifisync_dhcpc; the firmware has none), pushed
+    # next to the mod, else the system's udhcpc/dhclient if one exists.
+    dc=
+    for f in "$DIR/wifisync_dhcpc" /tmp_bt/mods/wifisync_dhcpc; do
+      [ -f "$f" ] && { dc=$f; break; }
+    done
+    if [ -n "$dc" ]; then
+      chmod 700 "$dc" 2>/dev/null
+      lease=$("$dc" "$IFACE" 10 2>>"$LOG")
+      rc=$?
+      say "dhcpc rc=$rc $lease"
+      [ "$rc" = 0 ] || { say sta_no_ip; return 9; }
+      lip=; lmask=255.255.255.0; lgw=
+      for kv in $lease; do
+        case "$kv" in
+          ip=*) lip=${kv#ip=} ;;
+          mask=*) lmask=${kv#mask=} ;;
+          router=*) lgw=${kv#router=} ;;
+        esac
+      done
+      [ -n "$lip" ] || { say sta_no_ip; return 9; }
+      ifconfig "$IFACE" "$lip" netmask "$lmask" up
+      if [ -n "$lgw" ] && [ "$lgw" != 0.0.0.0 ]; then
+        route del default 2>/dev/null
+        route add default gw "$lgw" "$IFACE" 2>>"$LOG"
+      fi
+    elif command -v udhcpc >/dev/null 2>&1; then
       {
         echo '#!/bin/sh'
         echo 'case "$1" in bound|renew)'
@@ -193,7 +219,7 @@ sta_up() {
       say sta_no_dhcp_client_set_sta_ip
       return 8
     fi
-    retry_ms 10000 500 have_ip || { say sta_no_ip; return 9; }
+    [ -n "$dc" ] || retry_ms 10000 500 have_ip || { say sta_no_ip; return 9; }
   fi
   ip=$(wlan_ip)
   echo "state=ACTIVE mode=sta ssid=$ssid ip=$ip" > "$STATE"

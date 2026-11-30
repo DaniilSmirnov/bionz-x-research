@@ -96,7 +96,13 @@ lines unchanged to `ap.sh` in `/tmp_bt/wifisync/sta.cfg`; `ap.state` then holds
 `mode=sta ssid=... ip=...`. The PC client finds the camera with `--discover`
 (TCP `:8765` and `/status` on the host's own networks). When the card has no
 `mods/wifisync.cfg`, the mod reads `/tmp_bt/mods/wifisync.cfg`, which can be
-pushed over the USB debugger. **Not run on a camera yet.**
+pushed over the USB debugger. The firmware has no DHCP client, so the build
+also produces `wifisync_dhcpc` (`wifisync_dhcpc.c`: a static, libc-free ARM
+binary on raw EABI syscalls, one DISCOVER/OFFER/REQUEST/ACK exchange, prints
+`ip= mask= router= lease=`); push it to `/tmp_bt/mods/wifisync_dhcpc` and
+`ap.sh` applies the lease. Tested on the host (`tests/test_wifisync_dhcpc.py`)
+and in Unicorn with emulated syscalls (`test_wifisync_dhcpc_unicorn.py`).
+No lease renewal yet. **Not run on a camera yet.**
 
 **Turn WiFiSync OFF before powering the camera off.** OFF drops the AP,
 unloads `bcmdhd` and drives WL_REG_ON low.
