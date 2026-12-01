@@ -1,0 +1,80 @@
+[
+ {
+  "id": "classic-chrome",
+  "name": "Classic Chrome",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "classic-neg",
+  "name": "Classic Neg",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "portra-400",
+  "name": "Portra 400",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "gold-200",
+  "name": "Gold 200",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "vision3-800t",
+  "name": "Vision3 800T",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "eterna",
+  "name": "ETERNA",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "eterna-bleach-bypass",
+  "name": "Eterna Bleach Bypass",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "pro-negative",
+  "name": "Pro Negative",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "reala-ace",
+  "name": "Reala Ace",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "astia",
+  "name": "Astia",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "acros",
+  "name": "Acros",
+  "size": 33,
+  "mono": true
+ },
+ {
+  "id": "velvia",
+  "name": "Velvia",
+  "size": 33,
+  "mono": false
+ },
+ {
+  "id": "nostalgic-neg",
+  "name": "Nostalgic Neg",
+  "size": 33,
+  "mono": false
+ }
+]
