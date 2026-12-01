@@ -123,3 +123,6 @@ tools/native_camera/zve10_uvc_tree.h
 # Local secrets (Wi-Fi credentials for the camera debugger); never commit
 /.secrets/
 capstone-5.0.9-py3-none-macosx_11_0_arm64.whl
+
+# WiFiSync camera AP password (build_wsl.sh reads it; never commit it)
+mods/wifisync/ap_psk.local

@@ -333,6 +333,7 @@ def main() -> int:
         run_growing(server_exe)
         run_cfg(server_exe)
         run_cfg_values(server_exe)
+        run_network(server_exe)
         _write_receipt(tmp, port, proc, state)
         failures = [c for c in CHECKS if not c["pass"]]
         print(f"checks={len(CHECKS)} failures={len(failures)}")
@@ -696,7 +697,7 @@ def run_cfg_values(server_exe: Path) -> None:
         check(f"cfg_case_{name}", out.startswith(f"folder={folder} ") and
               all(piece in out + " " for piece in pieces), repr(out))
     out = _print_cfg(server_exe, MOD / "wifisync.cfg")
-    for piece in ("folder=1 ", "dcim_dir=A:/DCIM/100MSDCF ", "ssid=A6400-5G-SYNC ", "psk=change-this-passphrase ",
+    for piece in ("folder=1 ", "dcim_dir=A:/DCIM/100MSDCF ", "ssid=A6400-5G-SYNC ", "psk=wifisync-test-psk ",
                   "channel=36 ", "width=80 ", "idle_sec=45 ", "standby=0 ", "min_jpg=1024 ", "min_arw=100000 "):
         check(f"cfg_shipped_{piece.strip().split('=')[0]}", piece in out + " ", repr(out))
 
@@ -719,7 +720,9 @@ def run_cfg(server_exe: Path) -> None:
     # The sample passphrase, and a psk under 8 characters (it becomes the
     # built-in default), are public: flagged. The hostile file sets no psk, so
     # the host keeps its own test passphrase.
-    weak = {"shipped": 1, "hostile": 0, "own_psk": 0, "short_psk": 1}
+    # The shipped cfg has no psk= any more (the mod builds its passphrase in), so the
+    # host server keeps its own test passphrase: not a published one.
+    weak = {"shipped": 0, "hostile": 0, "own_psk": 0, "short_psk": 1}
     with open(OUT / "server-cfg.log", "w", encoding="utf-8") as log:
         for name, cfg in (("shipped", MOD / "wifisync.cfg"), ("hostile", hostile), ("own_psk", own),
                           ("short_psk", short)):
@@ -780,6 +783,55 @@ def _get(port: int, path: str, method: str = "GET") -> tuple[int, dict, bytes]:
     headers = {k.lower(): v for k, v in r.getheaders()}
     c.close()
     return r.status, headers, body
+
+
+def wsyn_packet(ssid: bytes, psk: bytes, join: bool = True) -> bytes:
+    """The packet of wifisync_ble.h, as the iPhone app builds it."""
+    import zlib
+    b = b"WSYN" + bytes([1, 1 if join else 0, len(ssid), len(psk)]) + ssid + psk
+    return b + struct.pack("<I", zlib.crc32(b) & 0xFFFFFFFF)
+
+
+def _post(port: int, path: str, body: bytes) -> tuple[int, bytes]:
+    c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)
+    c.request("POST", path, body=body, headers={"Content-Type": "application/octet-stream"})
+    r = c.getresponse()
+    data = r.read()
+    c.close()
+    return r.status, data
+
+
+def run_network(server_exe: Path) -> None:
+    """POST /network: the phone hands over a Wi-Fi network on the camera's AP."""
+    tmp = Path(tempfile.mkdtemp(prefix="wifisync-net-"))
+    card = tmp / "card"
+    card.mkdir()
+    log_path = OUT / "network.log"
+    log_path.write_text("", encoding="utf-8")
+    srv = HostServer(server_exe, card, log_path)
+    try:
+        srv.start()
+        st, body = _post(srv.port, "/network", wsyn_packet("Домашняя сеть".encode(), b"correct horse"))
+        check("network_post_ok", st == 200 and json.loads(body) == {"ok": True}, f"{st} {body!r}")
+        st, body = _post(srv.port, "/network", wsyn_packet(b"OpenNet", b"", join=False))
+        check("network_post_open_no_join", st == 200, f"{st} {body!r}")
+        bad = bytearray(wsyn_packet(b"Home", b"password1"))
+        bad[-1] ^= 0xFF
+        st, body = _post(srv.port, "/network", bytes(bad))
+        check("network_bad_crc_400", st == 400 and json.loads(body).get("reason") == 6, f"{st} {body!r}")
+        st, body = _post(srv.port, "/network", wsyn_packet(b"Home", b"short"))
+        check("network_bad_psk_400", st == 400 and json.loads(body).get("reason") == 5, f"{st} {body!r}")
+        st, body = _post(srv.port, "/network", b"x" * 200)
+        check("network_too_long_400", st == 400 and b"length" in body, f"{st} {body!r}")
+        st, _, body = _get(srv.port, "/network")
+        check("network_get_405", st == 405, f"{st}")
+        check("network_server_alive", int(srv.json("/status").get("pending", 0)) >= 0)
+        srv.stop()
+        text = log_path.read_text(encoding="utf-8")
+        check("network_logged", "network ssid=Домашняя сеть psk_len=13 join=1" in text and
+              "network ssid=OpenNet psk_len=0 join=0" in text, text[-400:])
+    finally:
+        srv.close()
 
 
 def run_preview(server_exe: Path) -> None:

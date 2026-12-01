@@ -1162,34 +1162,6 @@ static int send_manifest(ws_server *s, ws_conn *c, uint32_t since) {
     return c->send(c->ctx, b, w->len);
 }
 
-static int send_log(ws_server *s, ws_conn *c) {
-    char b[WS_LOG_LINES * (10u + 1u + WS_LOG_MSG + 10u + 1u) + 16u];
-    ws_buf o;
-    uint32_t n = (s->log_head < WS_LOG_LINES) ? s->log_head : WS_LOG_LINES;
-    uint32_t first = s->log_head - n, k;
-    buf_init(&o, b, sizeof(b));
-    for (k = 0; k < n; k++) {
-        uint32_t slot = (first + k) % WS_LOG_LINES;
-        buf_putu(&o, s->log_ring[slot].ms);
-        buf_putc(&o, ' ');
-        buf_puts(&o, s->log_ring[slot].msg);
-        buf_putc(&o, ' ');
-        buf_putu(&o, s->log_ring[slot].value);
-        buf_putc(&o, '\n');
-    }
-    if (o.over) return -1;
-    if (send_str(c, "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: ") != 0) return -1;
-    {
-        char lenbuf[12];
-        ws_buf lb;
-        buf_init(&lb, lenbuf, sizeof(lenbuf));
-        buf_putu(&lb, o.len);
-        if (lb.over || c->send(c->ctx, lenbuf, lb.len) != 0) return -1;
-    }
-    if (send_str(c, "\r\nConnection: close\r\n\r\n") != 0) return -1;
-    return c->send(c->ctx, b, o.len);
-}
-
 static int send_error(ws_conn *c, uint32_t code, const char *reason, const char *body) {
     char head[192];
     ws_buf b;
@@ -1876,7 +1848,7 @@ static void log_req(ws_server *s, const char *target, uint32_t range_start) {
     else if (ws_strneq(target, "/status", 7)) route = "status";
     else if (ws_strneq(target, "/events", 7)) route = "events";
     else if (ws_strneq(target, "/manifest", 9)) route = "manifest";
-    else if (ws_strneq(target, "/log", 4)) route = "log";
+    else if (ws_strneq(target, "/network", 8)) route = "network";
     buf_init(&b, m, sizeof(m));
     buf_puts(&b, "req ");
     buf_puts(&b, route);
@@ -1978,12 +1950,6 @@ static int http_serve_one(ws_server *s, ws_conn *c) {
     if (ws_streq(method, "GET") && ws_streq(target, "/status")) {
         return send_status(s, c);
     }
-    if (ws_streq(method, "GET") && ws_streq(target, "/log")) {
-        return send_log(s, c);
-    }
-    if (ws_streq(method, "GET") && ws_streq(target, "/")) {
-        return send_error(c, 200, "OK", "{\"service\":\"wifisync\",\"protocol\":1}");
-    }
     if (ws_streq(method, "GET") && ws_strneq(target, "/events", 7)) {
         uint32_t since = 0;
         const char *q = target;
@@ -2043,6 +2009,56 @@ static int http_serve_one(ws_server *s, ws_conn *c) {
             }
         }
         return handle_ack(s, c, seq, body, blen);
+    }
+    if (ws_streq(target, "/network")) {
+        /* The phone hands over a Wi-Fi network to join (same packet as over
+         * BLE, at most 111 bytes). Only the reply is sent here; the adapter
+         * switches networks afterwards. */
+        uint8_t body[128];
+        uint32_t blen = 0, want = 0;
+        int (*f)(void *, const uint8_t *, uint32_t) = WS_ONCE(s->plat.set_network);
+        int r;
+        if (!f) return send_error(c, 404, "Not Found", "{\"error\":\"no_route\"}");
+        if (!ws_streq(method, "POST"))
+            return send_error(c, 405, "Method Not Allowed", "{\"error\":\"method\"}");
+        content_length = header_value(req, "Content-Length", 14);
+        if (!content_length || ws_parse_u32(content_length, &want) != 0 || want == 0u ||
+            want > sizeof(body)) {
+            /* Drop a short oversize body first: closing with unread bytes
+             * makes the TCP stack send RST and the client loses the 400. */
+            if (want > sizeof(body) && want <= 1024u) {
+                blen = prebody_len < want ? prebody_len : want;
+                while (blen < want) {
+                    uint32_t k = want - blen;
+                    if (req_stop(s) || (uint32_t)(req_now(s) - t0) >= WS_REQ_DEADLINE_MS) break;
+                    n = c->recv(c->ctx, body, k < sizeof(body) ? k : sizeof(body));
+                    if (n <= 0) break;
+                    blen += (uint32_t)n;
+                }
+            }
+            return send_error(c, 400, "Bad Request", "{\"error\":\"length\"}");
+        }
+        blen = prebody_len < want ? prebody_len : want;
+        if (blen) ws_memcpy(body, prebody, blen);
+        while (blen < want) {
+            if (req_stop(s) || (uint32_t)(req_now(s) - t0) >= WS_REQ_DEADLINE_MS) break;
+            n = c->recv(c->ctx, body + blen, want - blen);
+            if (n <= 0) break;
+            blen += (uint32_t)n;
+        }
+        if (blen != want) return send_error(c, 400, "Bad Request", "{\"error\":\"short_body\"}");
+        r = f(s->plat.ctx, body, blen);
+        cb_log(s, "network_post", (uint32_t)r);
+        if (r != 0) {
+            char m[48];
+            ws_buf b;
+            buf_init(&b, m, sizeof(m));
+            buf_puts(&b, "{\"error\":\"packet\",\"reason\":");
+            buf_putu(&b, (uint32_t)r);
+            buf_puts(&b, "}");
+            return send_error(c, 400, "Bad Request", m);
+        }
+        return send_error(c, 200, "OK", "{\"ok\":true}");
     }
     return send_error(c, 404, "Not Found", "{\"error\":\"no_route\"}");
 #undef WS_FAIL

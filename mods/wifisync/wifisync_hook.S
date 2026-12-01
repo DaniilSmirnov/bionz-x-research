@@ -58,30 +58,42 @@ ws_resume:
 
 .section .text
 
-/* BLE provisioning (wifisync_ble.h): DILocationService::pvtSeCommonReqWriteEvt
- * in libInfraBluetoothLowEnergy.so (+0x2E7C0 in the ILCE-6400 2.00 build).
+/* Sony Wi-Fi guard: WlanResource::startWlan(bool, unsigned char) in
+ * libWlanResource.so (+0x4E28 in the ILCE-6400 2.00 build).
  *
- *   +0  push.w {r4-r10, lr}
- *   +4  sub.w  sp, sp, #0x350
- *   +8  mov.w  r9, #0
- *   +c  add    r7, sp, #0       <- resume here
+ *   +0   ldr    r3, [pc, #0x190]   ; literal at +0x4FBC
+ *   +2   push.w {r4-r9, lr}
+ *   +6   add    r3, pc             ; pc reads +0x4E32
+ *   +8   sub    sp, #0xc
+ *   +a   movs   r6, #0
+ *   +c   ...                       <- resume here
  *
- * ws_ble_note(data, len) gets the write first and returns the resume address
- * (library base + 0x2E7CC, Thumb bit set), which travels in the saved r12
- * slot: the library is found at run time, so no RLC1 word is needed. Six
- * words pushed keep the stack 8-byte aligned for the call. */
+ * ws_wlan_note() returns 0 to refuse the start (startWlan's own -1), or the
+ * library base, from which both PC-relative values are rebuilt. r0-r2 hold
+ * the arguments; only r3 and r12 are used, as the original prologue does. */
 .balign 4
-.global ws_ble_hook
-.hidden ws_ble_hook
+.global ws_wlan_hook
+.hidden ws_wlan_hook
 .thumb_func
-ws_ble_hook:
+ws_wlan_hook:
     push    {r0, r1, r2, r3, r12, lr}
-    bl      ws_ble_note
+    bl      ws_wlan_note
     str     r0, [sp, #16]
     pop     {r0, r1, r2, r3, r12, lr}
-    push.w  {r4, r5, r6, r7, r8, r9, r10, lr}
-    sub.w   sp, sp, #0x350
-    mov.w   r9, #0
+    cmp     r12, #0
+    beq     1f
+    movw    r3, #0x4fbc
+    ldr     r3, [r12, r3]
+    add     r3, r3, r12
+    add.w   r3, r3, #0x4e00
+    adds    r3, r3, #0x32
+    push.w  {r4, r5, r6, r7, r8, r9, lr}
+    sub     sp, sp, #0xc
+    movs    r6, #0
+    add.w   r12, r12, #0x4e00
+    addw    r12, r12, #0x35
     bx      r12
+1:  mov.w   r0, #-1
+    bx      lr
 
 .section .note.GNU-stack,"",%progbits

@@ -24,6 +24,7 @@ enum CameraWiFiProvisionerError: LocalizedError {
     case cameraNotFound
     case serviceNotFound
     case notPaired
+    case pairingLost
     case connectionFailed(Error?)
     case writeFailed(Error)
 
@@ -35,6 +36,7 @@ enum CameraWiFiProvisionerError: LocalizedError {
         case .cameraNotFound: return "Камера не найдена. Включи Bluetooth на камере и подойди ближе."
         case .serviceNotFound: return "У камеры не найден сервис геолокации. Включи «Связь с инфо о местоп.» в меню камеры."
         case .notPaired: return "Камера не сопряжена с телефоном. Сопряги её в меню камеры (Bluetooth → Сопряжение)."
+        case .pairingLost: return "Камера забыла сопряжение с телефоном. В Настройках iPhone → Bluetooth нажми «Забыть это устройство» у камеры, затем на камере включи Сопряжение и отправь ещё раз."
         case .connectionFailed(let e): return "Не удалось подключиться к камере: \(e?.localizedDescription ?? "нет ответа")."
         case .writeFailed(let e): return "Не удалось отправить сеть: \(e.localizedDescription)."
         }
@@ -212,7 +214,12 @@ extension CameraWiFiProvisioner: CBCentralManagerDelegate, CBPeripheralDelegate 
 
     nonisolated func centralManager(_ central: CBCentralManager, didFailToConnect peripheral: CBPeripheral, error: Error?) {
         MainActor.assumeIsolated {
-            connected?.resume(throwing: CameraWiFiProvisionerError.connectionFailed(error))
+            if let e = error as? CBError, e.code == .peerRemovedPairingInformation {
+                // The camera lost the bond (e.g. its pairing was reset); iOS still holds old keys.
+                connected?.resume(throwing: CameraWiFiProvisionerError.pairingLost)
+            } else {
+                connected?.resume(throwing: CameraWiFiProvisionerError.connectionFailed(error))
+            }
             connected = nil
         }
     }

@@ -144,7 +144,7 @@ set_state() {
   fi
   echo "state=$1$rest" > "$STATE"
 }
-# Station-mode failure: recorded for the WiFi Status item, then rc.
+# Station-mode failure: recorded in ap.state (/status), then rc.
 sta_fail() {
   echo "state=FAIL mode=sta reason=$1 ssid=${ssid:-}" > "$STATE"
   say "sta_fail $1"
@@ -155,14 +155,9 @@ have_ip() { [ -n "$(wlan_ip)" ]; }
 # instead of starting the AP. The phone or PC then finds the camera on that
 # network (the PC client: --discover). Same caps as `up`: within 30 s.
 sta_up() {
-  # Network 1 is sta_ssid/sta_psk; 2..4 are sta_ssid_N/sta_psk_N (submenu).
-  net=$(sval sta_net) || net=1
-  case "$net" in 2|3|4) sfx=_$net ;; *) sfx= ;; esac
-  ssid=$(sval "sta_ssid$sfx") || sta_fail config 6 || return 6
-  psk=$(sval "sta_psk$sfx") || psk=
-  sip=$(sval sta_ip) || sip=
-  smask=$(sval sta_mask) || smask=255.255.255.0
-  sgw=$(sval sta_gw) || sgw=
+  # The network the phone sent with POST /network (sta.cfg, written by the mod).
+  ssid=$(sval sta_ssid) || sta_fail config 6 || return 6
+  psk=$(sval sta_psk) || psk=
   nvram=$(val nvram) || nvram=high/bcm4339_H_14.txt
   country=$(val country) || country=
   [ -n "$ssid" ] || { sta_fail config 6; return 6; }
@@ -199,10 +194,7 @@ sta_up() {
   wpa_supplicant -B -Dnl80211 -i "$IFACE" -c "$DIR/wpa.conf" -P "$DIR/wpa.pid" -f "$DIR/wpa.log"
   ours "$DIR/wpa.pid" wpa_supplicant || { say wpa_not_running; return 5; }
   retry_ms 12000 500 sta_completed || { sta_fail assoc 7; return 7; }
-  if [ -n "$sip" ]; then
-    ifconfig "$IFACE" "$sip" netmask "$smask" up
-    [ -n "$sgw" ] && route add default gw "$sgw" "$IFACE" 2>>"$LOG"
-  else
+  {
     # Our own DHCP client (wifisync_dhcpc; the firmware has none), pushed
     # next to the mod, else the system's udhcpc/dhclient if one exists.
     dc=
@@ -247,7 +239,7 @@ sta_up() {
       return 8
     fi
     [ -n "$dc" ] || retry_ms 10000 500 have_ip || { sta_fail noip 9; return 9; }
-  fi
+  }
   ip=$(wlan_ip)
   echo "state=ACTIVE mode=sta ssid=$ssid ip=$ip" > "$STATE"
   say "sta ok $ssid $ip"

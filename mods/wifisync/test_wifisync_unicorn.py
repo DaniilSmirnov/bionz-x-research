@@ -17,7 +17,7 @@ Two independent receipts in one run:
    at `libmpr.so + 0x00869D24` (live camera) or `+ 0x008791A4` (public updater,
    `--target ilce_6400_8257`) whose original bytes equal that library file, the
    RLC1 resume word (hook + 0x0D), `ws_lit_r1` equal to the library word at hook
-   + 0x10C, submenu table (3 items), and the Thumb lifecycle entries.
+   + 0x10C, submenu table (3 items: AP Width, AP Channel, AP Password), and the Thumb lifecycle entries.
 
 The public-updater library is required for `ilce_6400_8257`. For the default
 target the two library checks are skipped when the captured library is absent,
@@ -311,7 +311,7 @@ def verify_mod() -> None:
     sub = 68 + 40 + info.code_size + reloc_len
     magic, count, cfg_off, _reserved, cfg_call = struct.unpack_from("<IBBHI", blob, sub)
     check("submenu_magic", magic == 0x554E4D53, hex(magic))
-    check("submenu_items_5", count == 5, str(count))   # + Network Mode, Wi-Fi Network
+    check("submenu_items_3", count == 3, str(count))   # AP Width, AP Channel, AP Password
     check("submenu_cfg_offset_4", cfg_off == 4, str(cfg_off))
     check("submenu_cfg_hook", cfg_call != 0, hex(cfg_call))
     check("pack_reloc_single_word", len(pack.get("reloc_words", [])) == 1,

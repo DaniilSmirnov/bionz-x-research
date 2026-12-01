@@ -9,6 +9,7 @@
 #define _DARWIN_C_SOURCE 1 /* macOS hides INADDR_LOOPBACK under strict POSIX mode */
 #endif
 #include "wifisync_core.h"
+#include "wifisync_ble.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -108,6 +109,18 @@ static int host_power(void *ctx, uint32_t state) {
     (void)ctx;
     fprintf(stderr, "wifisync: power -> %u\n", state);
     return 0;
+}
+
+/* POST /network: parse like the camera and print what it would join. */
+static int host_set_network(void *ctx, const uint8_t *pkt, uint32_t len) {
+    ws_ble_creds c;
+    int r;
+    (void)ctx;
+    r = ws_ble_parse(pkt, len, &c);
+    if (r == WS_BLE_OK)
+        fprintf(stderr, "wifisync: network ssid=%s psk_len=%u join=%u\n", (const char *)c.ssid,
+                (unsigned)c.psk_len, (unsigned)(c.flags & WS_BLE_FLAG_JOIN));
+    return r;
 }
 
 static int host_should_stop(void *ctx) { (void)ctx; return g_stop ? 1 : 0; }
@@ -384,6 +397,7 @@ int main(int argc, char **argv) {
     memset(&plat, 0, sizeof(plat));
     plat.ctx = 0; plat.now_ms = host_now; plat.log = host_log; plat.set_power = host_power;
     plat.should_stop = host_should_stop;
+    plat.set_network = host_set_network;
     ws_init(&g_srv, &g_cfg, &fs, &plat, g_io, sizeof(g_io));
     snprintf(g_srv.fw, sizeof(g_srv.fw), "host-ref");
     if (g_folder_mode) {

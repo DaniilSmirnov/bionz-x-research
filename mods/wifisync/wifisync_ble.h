@@ -1,17 +1,7 @@
-/* WiFiSync BLE provisioning: a phone hands the camera a Wi-Fi network
- * (SSID + passphrase) over Bluetooth LE, without a stock Sony feature for it.
- *
- * The ILCE-6400 2.00 GATT server (libInfraBluetoothLowEnergy.so, 237,084 B)
- * has no Wi-Fi characteristic: CC01/CC02 camera control, DD01/DD11/DD21
- * location, EE01 pairing, FF01/FF02 remote. The mod therefore listens on the
- * one writable characteristic that takes long writes, DD11 (location info,
- * service 8000DD00-DD00-FFFF-FFFF-FFFFFFFFFFFF): a hook on
- * DILocationService::pvtSeCommonReqWriteEvt(data, len, ...) (+0x2E7C0) looks
- * at every write first and copies a packet of ours; the stock handler then
- * runs unchanged. It rejects our packet as an unknown location command (no
- * side effect), so the phone sees an error response to that write and must
- * not treat it as a failure: it confirms through the camera joining the
- * network instead.
+/* WiFiSync network handover: the phone, joined to the camera's own AP,
+ * sends POST /network with this packet, and the camera joins that network
+ * (wifisync_mod.c, ble_sta_apply). The ble_/WS_BLE_ names are historical:
+ * the packet first came over Bluetooth LE, which the mod no longer uses.
  *
  * Packet (all lengths in bytes, multi-byte fields little-endian):
  *   0  4  magic "WSYN"
@@ -22,11 +12,9 @@
  *   8  ssid_len  SSID bytes (any octets but NUL)
  *   .. psk_len   passphrase (printable ASCII 0x20..0x7E)
  *   .. 4  CRC-32 (IEEE, the zlib one) of every byte before it
- * Total 13..111 bytes: more than the default ATT MTU, so the phone writes it
- * with response (iOS then uses a prepared/long write when it must).
+ * Total 13..111 bytes.
  *
- * Freestanding: no libc, no heap; the hook runs on Sony's BLE thread, so this
- * only checks and copies. */
+ * Freestanding: no libc, no heap; only checks and copies. */
 #ifndef WIFISYNC_BLE_H
 #define WIFISYNC_BLE_H
 
@@ -111,21 +99,5 @@ static inline int ws_ble_parse(const uint8_t *d, uint32_t n, ws_ble_creds *out) 
     return WS_BLE_OK;
 }
 
-/* ---- the hook site ------------------------------------------------------ */
-
-#define WS_BLE_LIB_PATH  "/usr/lib/libInfraBluetoothLowEnergy.so"
-/* ILCE-6400 2.00 (Update_ILCE6400V200, sha256 ea460cbe...6b30a6): the library
- * file and DILocationService::pvtSeCommonReqWriteEvt in it. */
-#define WS_BLE_LIB_LEN       237084u
-#define WS_BLE_LIB_FNV4K     0x4928EC19u   /* FNV-1a 32 of the first 4096 bytes */
-#define WS_BLE_SITE_OFF      0x0002E7C0u
-#define WS_BLE_SITE_FNV64    0x63EDA318u   /* FNV-1a 32 of the 64 bytes at the site */
-#define WS_BLE_SITE_LEN      12u
-
-/* The 12 bytes the hook replaces and the trampoline replays, all independent
- * of the PC: push.w {r4-r10, lr}; sub.w sp, sp, #0x350; mov.w r9, #0.
- * Execution resumes at +0x0C (add r7, sp, #0). */
-static const uint8_t ws_ble_site_orig[WS_BLE_SITE_LEN] = {
-    0x2d, 0xe9, 0xf0, 0x47, 0xad, 0xf5, 0x54, 0x7d, 0x4f, 0xf0, 0x00, 0x09 };
 
 #endif

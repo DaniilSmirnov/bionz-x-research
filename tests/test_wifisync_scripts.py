@@ -88,7 +88,7 @@ class WifiSyncScriptTest(unittest.TestCase):
     def test_config_example_covers_every_key(self) -> None:
         text = CFG.read_text(encoding="utf-8")
         for key in (
-            "ssid=", "psk=", "channel=", "width=", "idle_sec=", "standby=",
+            "ssid=", "channel=", "width=", "idle_sec=",
             "folder=", "nvram=", "country=", "allow_2g=", "min_jpg=", "min_arw=",
         ):
             self.assertIn(key, text)
@@ -96,10 +96,12 @@ class WifiSyncScriptTest(unittest.TestCase):
             line.split("=", 1) for line in text.splitlines()
             if "=" in line and not line.strip().startswith("#")
         )
-        self.assertTrue(8 <= len(values["psk"]) <= 63)
+        # The AP passphrase is built into the mod (build_wsl.sh) and standby
+        # always keeps the AP up, so the example sets neither key.
+        self.assertNotIn("psk", values)
+        self.assertNotIn("standby", values)
         self.assertIn(values["channel"], ("36", "40", "44", "48"))
         self.assertIn(values["width"], ("20", "40", "80"))
-        self.assertEqual(values["standby"], "low")
 
 
 

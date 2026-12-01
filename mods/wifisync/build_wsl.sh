@@ -27,6 +27,23 @@ fi
 mkdir -p "$OUT"
 
 MD=mods/wifisync
+# The camera AP's passphrase: compiled into the mod and shown as the
+# "AP Password" item in the Mods tab (so it must fit a menu option: 8..17
+# letters/digits). wifisync.cfg psk= no longer overrides it.
+# It is a secret, so it is not in git: set WIFISYNC_AP_PSK, or put it on the
+# first line of mods/wifisync/ap_psk.local (ignored by git).
+AP_PSK="${WIFISYNC_AP_PSK:-}"
+if [[ -z "$AP_PSK" && -f "$MD/ap_psk.local" ]]; then
+  AP_PSK="$(head -n1 "$MD/ap_psk.local" | tr -d '\r\n')"
+fi
+if [[ -z "$AP_PSK" ]]; then
+  echo "Set WIFISYNC_AP_PSK or create $MD/ap_psk.local with the camera AP password" >&2
+  exit 2
+fi
+if ! [[ "$AP_PSK" =~ ^[A-Za-z0-9]{8,17}$ ]]; then
+  echo "WIFISYNC_AP_PSK must be 8..17 letters or digits" >&2
+  exit 2
+fi
 common=(-mthumb -mcpu=cortex-a5 -mno-unaligned-access -mfpu=vfpv3-d16 -mfloat-abi=softfp -O2
         -ffreestanding -fno-builtin -nostdlib -fno-stack-protector
         -fno-tree-vectorize -fno-unwind-tables -fno-asynchronous-unwind-tables
@@ -35,7 +52,7 @@ common=(-mthumb -mcpu=cortex-a5 -mno-unaligned-access -mfpu=vfpv3-d16 -mfloat-ab
 python3 -m tools.research.wifisync_embed --out "$OUT/wifisync_ap_script.h"
 
 arm-linux-gnueabi-gcc "${common[@]}" "${target_defs[@]}" -I"$MD" -I"$OUT" -c "$MD/wifisync_core.c" -o "$OUT/wifisync_core.o"
-arm-linux-gnueabi-gcc "${common[@]}" "${target_defs[@]}" -I"$MD" -I"$OUT" -c "$MD/wifisync_mod.c"  -o "$OUT/wifisync_mod.o"
+arm-linux-gnueabi-gcc "${common[@]}" "${target_defs[@]}" -DWS_AP_PSK="\"$AP_PSK\"" -I"$MD" -I"$OUT" -c "$MD/wifisync_mod.c"  -o "$OUT/wifisync_mod.o"
 arm-linux-gnueabi-gcc "${common[@]}" "${target_defs[@]}" -c "$MD/wifisync_hook.S" -o "$OUT/wifisync_hook.o"
 
 for o in "$OUT/wifisync_core.o" "$OUT/wifisync_mod.o" "$OUT/wifisync_hook.o"; do
@@ -96,11 +113,9 @@ python3 -m tools.research.pack_mod_v2 \
   --hook "$HOOK_TARGET:2de9f0410d4600af04464049:ws_capture_hook" \
   --reloc-layout tools/native_camera/mlv2/reference_layout_ilce6400.txt \
   --data-symbol ws_ap_script \
-  --submenu-item "Standby Mode:0:Low-Power Wi-Fi|Deep Sleep (BLE)" \
   --submenu-item "AP Width:0:80 MHz|40 MHz|20 MHz" \
   --submenu-item "AP Channel:0:Ch 36|Ch 40|Ch 44|Ch 48" \
-  --submenu-item "Network Mode:0:From config|Camera AP|Join Wi-Fi" \
-  --submenu-item "Wi-Fi Network:0:Network 1|Network 2|Network 3|Network 4" \
+  --submenu-item "AP Password:0:$AP_PSK|$AP_PSK" \
   --out "$OUT/WiFiSync.mod" | tee "$OUT/pack.json"
 
 # Mod Loader v2 refuses a module whose code + bss exceed 1 MiB
@@ -120,16 +135,5 @@ command -v arm-none-eabi-gcc >/dev/null 2>&1 && DHCPC_CC=arm-none-eabi-gcc
   -Wall -Wextra -Werror -Wl,-e,_start -Wl,--build-id=none -Wl,-Ttext-segment=0x10000 \
   "$MD/wifisync_dhcpc.c" -lgcc -o "$OUT/wifisync_dhcpc"
 
-# "WiFi Status": an action item in the Mods tab that shows WiFiSync's network
-# state (reads /tmp_bt/wifisync/ap.state on press). No hooks.
-arm-linux-gnueabi-gcc "${common[@]}" -c "$MD/wifisync_status.c" -o "$OUT/wifisync_status.o"
-arm-linux-gnueabi-ld --build-id=none -T tools/native_camera/mlv2/mod_v2.ld "$OUT/wifisync_status.o" \
-  -o "$OUT/wifisync_status.elf"
-if arm-linux-gnueabi-objdump -d "$OUT/wifisync_status.elf" | grep -qE "<(__aeabi_[a-z0-9]+|memcpy|memset)>"; then
-  echo "unexpected runtime helper imported by wifisync_status.elf" >&2
-  exit 1
-fi
-python3 -m tools.research.pack_mod_v2 --elf "$OUT/wifisync_status.elf" --name "WiFi Status" \
-  --action --on st_life --bss 32 --out "$OUT/WiFiStatus.mod" > "$OUT/status-pack.json"
 
 sha256sum "$OUT/WiFiSync.mod" > "$OUT/WiFiSync.mod.sha256"

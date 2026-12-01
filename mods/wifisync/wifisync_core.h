@@ -141,6 +141,11 @@ typedef struct ws_platform {
      * inside every long file loop at least every WS_YIELD_MS of work or
      * WS_YIELD_BYTES read. May be NULL. */
     void (*yield)(void *ctx);
+    /* POST /network: a "WSYN" packet (wifisync_ble.h) from the phone on the
+     * camera's own AP. 0 when taken, otherwise a WS_BLE_* reason. The
+     * adapter joins the network after the reply has gone out. May be NULL
+     * (the route then answers 404). */
+    int (*set_network)(void *ctx, const uint8_t *pkt, uint32_t len);
 } ws_platform;
 
 typedef struct ws_config {
