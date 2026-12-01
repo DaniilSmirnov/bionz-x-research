@@ -23,6 +23,7 @@
 #include <stdint.h>
 
 #include "wifisync_core.h"
+#include "wifisync_ble.h"
 
 /* ---------------------------------------------------------------- addresses */
 
@@ -92,6 +93,10 @@
 #define SYS_recvfrom    292
 #define SYS_setsockopt  294
 #define SYS_getsockopt  295
+#define SYS_mprotect    125
+#define SYS_sched_setaffinity 241
+#define SYS_sched_getaffinity 242
+#define ARM_cacheflush  0x0F0002
 
 #define O_RDONLY        0
 #define O_WR_APPEND     0x441
@@ -363,6 +368,14 @@ struct ws_mod_state {
     uint32_t   last_cap_seen;
     uint32_t   last_cap_event_ms;
     uint32_t   rediscover_pending;
+    /* BLE provisioning (wifisync_ble.h). ble_in is written on Sony's BLE
+     * thread by ws_ble_note(): ble_seq is odd while it writes, even after. */
+    uint32_t   ble_base;            /* libInfraBluetoothLowEnergy.so load base, 0 unknown */
+    uint32_t   ble_hook;            /* 1: our jump is at pvtSeCommonReqWriteEvt */
+    volatile uint32_t ble_seq;
+    volatile uint32_t ble_bad;      /* refused packets of ours: count << 8 | last reason */
+    uint32_t   ble_taken;           /* ble_seq the worker last handled */
+    ws_ble_creds ble_in;
 };
 
 #define WS_STATE ((struct ws_mod_state *)__smod_bss)
@@ -1315,6 +1328,261 @@ static uint32_t worker_alive(void) {
     return 0;
 }
 
+/* ---- BLE provisioning: DILocationService::pvtSeCommonReqWriteEvt ------------
+ * A phone hands the camera a Wi-Fi network over Bluetooth LE (wifisync_ble.h).
+ * At ON the mod writes a 12-byte jump at the start of that function in the
+ * running libInfraBluetoothLowEnergy.so (Mod Loader v2's jump template), to
+ * ws_ble_hook in wifisync_hook.S. The trampoline calls ws_ble_note(data, len)
+ * on Sony's BLE thread, replays the 12 bytes and resumes at +0x0C with the
+ * address ws_ble_note returns, so the stock handler always runs. Optional:
+ * when the library is not the one we know, ON goes on without it
+ * (ble_hook_refused in the log). OFF writes the original bytes back. */
+extern void ws_ble_hook(void) __attribute__((visibility("hidden")));
+
+#define WS_DMB() __asm__ volatile("dmb" ::: "memory")
+static const uint8_t ws_jump_head[8] = { 0xdf, 0xf8, 0x04, 0xf0, 0x00, 0xbf, 0x00, 0xbf };
+#define WS_STUB_WORD      0xBF004770u   /* bx lr; nop */
+#define WS_PATCH_GRACE_MS 30u
+
+static uint32_t ble_tramp(void) { return (uint32_t)ws_ble_hook | 1u; }
+
+static uint32_t fnv_mem(uint32_t a, uint32_t n) {
+    const volatile uint8_t *b = (const volatile uint8_t *)a;
+    uint32_t h = 2166136261u, i;
+    for (i = 0; i < n; i++) h = (h ^ b[i]) * 16777619u;
+    return h;
+}
+
+/* cacheflush maintains only the calling CPU on this kernel: flush on each. */
+static void flush_all_cpus(uint32_t beg, uint32_t end) {
+    uint32_t old = 0, mask, cpu;
+    (void)sc3(SYS_sched_getaffinity, 0, 4, (int)&old);
+    for (cpu = 0; cpu < 4u; cpu++) {
+        mask = 1u << cpu;
+        if (sc3(SYS_sched_setaffinity, 0, 4, (int)&mask) == 0)
+            (void)sc3(ARM_cacheflush, (int)beg, (int)end, 0);
+    }
+    if (old) (void)sc3(SYS_sched_setaffinity, 0, 4, (int)&old);
+}
+
+static uint32_t le32(const uint8_t *b) {
+    return (uint32_t)b[0] | (uint32_t)b[1] << 8 | (uint32_t)b[2] << 16 | (uint32_t)b[3] << 24;
+}
+
+static void site_step(uint32_t site, const uint32_t *w, uint32_t mask) {
+    uint32_t k;
+    for (k = 0; k < 3u; k++)
+        if (mask & (1u << k)) ((volatile uint32_t *)site)[k] = w[k];
+    WS_DMB();
+    flush_all_cpus(site, site + WS_BLE_SITE_LEN);
+}
+
+/* The 12 bytes at `site` (4-aligned) become `to` in three steps, so that a
+ * thread entering at any moment runs the old code, the new code or the stub
+ * (an immediate return, which the caller takes as a refused write), never a
+ * mix: first word -> stub, pause, words 2-3, first word. */
+static int site_change(uint32_t site, const uint8_t *to) {
+    uint32_t beg = site & ~0xFFFu, end = (site + WS_BLE_SITE_LEN + 0xFFFu) & ~0xFFFu;
+    uint32_t w[3], stub[3];
+    if (sc3(SYS_mprotect, (int)beg, (int)(end - beg), 7 /* RWX */) < 0) return -1;
+    w[0] = le32(to); w[1] = le32(to + 4); w[2] = le32(to + 8);
+    stub[0] = WS_STUB_WORD; stub[1] = stub[2] = 0;
+    site_step(site, stub, 1u);
+    delay_ms(WS_PATCH_GRACE_MS);
+    site_step(site, w, 6u);
+    site_step(site, w, 1u);
+    return 0;
+}
+
+/* 0 the original 12 bytes, 1 our jump, 2 other. */
+static int ble_site_state(uint32_t site) {
+    const volatile uint8_t *b = (const volatile uint8_t *)site;
+    uint32_t i, tramp = ble_tramp();
+    int orig = 1, ours = 1;
+    for (i = 0; i < WS_BLE_SITE_LEN; i++) {
+        uint8_t jump = i < 8u ? ws_jump_head[i] : (uint8_t)(tramp >> ((i - 8u) * 8u));
+        if (b[i] != ws_ble_site_orig[i]) orig = 0;
+        if (b[i] != jump) ours = 0;
+    }
+    return orig ? 0 : (ours ? 1 : 2);
+}
+
+/* Runs on Sony's BLE thread for every write to a DD00 characteristic, before
+ * the stock handler: copies a valid packet of ours, nothing else. Returns
+ * where the trampoline resumes (Thumb bit set). */
+__attribute__((used, visibility("hidden"))) uint32_t ws_ble_note(const uint8_t *d, uint32_t n) {
+    uint32_t base = WS_STATE->ble_base;
+    n &= 0xFFFFu;                               /* an unsigned short */
+    if (ws_ble_is_ours(d, n)) {
+        ws_ble_creds c;
+        int r = ws_ble_parse(d, n, &c);
+        if (r == WS_BLE_OK) {
+            uint32_t s = WS_STATE->ble_seq | 1u;
+            WS_STATE->ble_seq = s;
+            WS_DMB();
+            ws_memcpy(&WS_STATE->ble_in, &c, sizeof(c));
+            WS_DMB();
+            WS_STATE->ble_seq = s + 1u;
+        } else {
+            WS_STATE->ble_bad = ((WS_STATE->ble_bad + 0x100u) & ~0xFFu) | (uint32_t)r;
+        }
+    }
+    /* The state is zeroed at every ON: a jump left by an ON whose OFF did not
+     * run still has to resume, so the base is found again then. */
+    if (!base) base = find_lib_base(WS_BLE_LIB_PATH);
+    return (base + WS_BLE_SITE_OFF + WS_BLE_SITE_LEN) | 1u;
+}
+
+/* At ON. Never refuses ON. */
+static void ble_hook_install(void) {
+    uint32_t len = file_len(WS_BLE_LIB_PATH), fnv = fnv_file_prefix(WS_BLE_LIB_PATH, 4096);
+    uint32_t base, site, tramp = ble_tramp(), i;
+    uint8_t jump[WS_BLE_SITE_LEN];
+    int st;
+    if (len != WS_BLE_LIB_LEN || fnv != WS_BLE_LIB_FNV4K) {
+        platform_log("ble_lib_len", len);
+        platform_log("ble_lib_fnv", fnv);
+        platform_log("ble_hook_refused", 1);
+        return;
+    }
+    base = find_lib_base(WS_BLE_LIB_PATH);
+    if (!base) { platform_log("ble_hook_refused", 2); return; }
+    WS_STATE->ble_base = base;
+    site = base + WS_BLE_SITE_OFF;
+    st = ble_site_state(site);
+    if (st == 1) {                              /* still ours from an ON whose OFF did not run */
+        WS_STATE->ble_hook = 1;
+        platform_log("ble_hook", 2);
+        return;
+    }
+    /* The original bytes and the 64 the function starts with, so that a
+     * jump is never written into code that is not this function. */
+    if (st != 0 || fnv_mem(site, 64u) != WS_BLE_SITE_FNV64) {
+        platform_log("ble_hook_refused", 3);
+        return;
+    }
+    for (i = 0; i < 8u; i++) jump[i] = ws_jump_head[i];
+    for (i = 0; i < 4u; i++) jump[8u + i] = (uint8_t)(tramp >> (i * 8u));
+    if (site_change(site, jump) != 0 || ble_site_state(site) != 1) {
+        platform_log("ble_hook_refused", 4);
+        return;
+    }
+    WS_STATE->ble_hook = 1;
+    platform_log("ble_hook", 1);
+}
+
+/* OFF: the original bytes back, only over our own jump. */
+static void ble_hook_remove(void) {
+    uint32_t base = WS_STATE->ble_base;
+    if (!base) return;
+    if (ble_site_state(base + WS_BLE_SITE_OFF) == 1) {
+        if (site_change(base + WS_BLE_SITE_OFF, ws_ble_site_orig) != 0 ||
+            ble_site_state(base + WS_BLE_SITE_OFF) != 0) {
+            platform_log("ble_hook_restore_failed", 0);
+            return;
+        }
+        platform_log("ble_hook_removed", 0);
+    }
+    WS_STATE->ble_hook = 0;
+}
+
+/* RAM only (the card stays read-only): the station keys of the network the
+ * phone sent, in the sta.cfg syntax. write_sta_cfg() appends them after the
+ * submenu choices, so they win until the camera restarts, unless the
+ * Network Mode submenu says Camera AP. */
+#define BLE_STA_FILE "/tmp_bt/wifisync/ble_sta.cfg"
+#define STA_CFG_FILE "/tmp_bt/wifisync/sta.cfg"
+
+/* Worker: 1 and *out when the hook took a new packet since the last call. */
+static int ble_poll(ws_ble_creds *out) {
+    uint32_t s1 = WS_STATE->ble_seq, s2;
+    if ((s1 & 1u) || s1 == WS_STATE->ble_taken) return 0;
+    WS_DMB();
+    ws_memcpy(out, &WS_STATE->ble_in, sizeof(*out));
+    WS_DMB();
+    s2 = WS_STATE->ble_seq;
+    if (s1 != s2) return 0;                     /* written meanwhile: next turn */
+    WS_STATE->ble_taken = s1;
+    out->ssid[WS_BLE_SSID_MAX] = 0;
+    out->psk[WS_BLE_PSK_MAX] = 0;
+    return 1;
+}
+
+static void ble_put(char *b, uint32_t *n, const char *s, uint32_t len) {
+    uint32_t i;
+    for (i = 0; i < len; i++) b[(*n)++] = s[i];
+}
+
+static void ble_put_z(char *b, uint32_t *n, const char *s) {
+    while (*s) b[(*n)++] = *s++;
+}
+
+/* The keys, as written to BLE_STA_FILE. 0 on success. */
+static int ble_sta_write(const ws_ble_creds *c) {
+    char b[64 + WS_BLE_SSID_MAX + WS_BLE_PSK_MAX];
+    uint32_t n = 0;
+    if (c->flags & WS_BLE_FLAG_JOIN) ble_put_z(b, &n, "mode=sta\n");
+    ble_put_z(b, &n, "sta_net=1\nsta_ssid=");
+    ble_put(b, &n, (const char *)c->ssid, c->ssid_len);
+    ble_put_z(b, &n, "\nsta_psk=");
+    ble_put(b, &n, c->psk, c->psk_len);
+    b[n++] = '\n';
+    if (write_file(BLE_STA_FILE ".m", b, n, 0) != 0) return -1;
+    return sc3(SYS_rename, (int)BLE_STA_FILE ".m", (int)BLE_STA_FILE, 0) == 0 ? 0 : -1;
+}
+
+/* Appends BLE_STA_FILE to out[0..*o) (cap bytes), when it exists. */
+static void ble_sta_append(char *out, uint32_t *o, uint32_t cap) {
+    char b[64 + WS_BLE_SSID_MAX + WS_BLE_PSK_MAX + 1];
+    uint32_t n = 0, i;
+    if (read_file(BLE_STA_FILE, b, sizeof(b), &n) != 0 || n == 0) return;
+    if (*o + n + 1u >= cap) return;             /* whole or not at all */
+    for (i = 0; i < n; i++) out[(*o)++] = b[i];
+}
+
+/* The network takes effect: sta.cfg gets the keys at its end (ap.sh takes
+ * the last line of a key), and a running AP or station is brought down and
+ * up again, as at a cold start, to join it. */
+static void ble_sta_apply(const ws_ble_creds *c) {
+    char b[1024];
+    uint32_t n = 0;
+    if (WS_STATE->cfg[3] == 1u) {               /* Network Mode: Camera AP */
+        platform_log("ble_join_skipped_ap_mode", 0);
+        return;
+    }
+    (void)read_file(STA_CFG_FILE, b, sizeof(b) - 256u, &n);
+    ble_sta_append(b, &n, sizeof(b));
+    if (write_file(STA_CFG_FILE ".m", b, n, 0) != 0 ||
+        sc3(SYS_rename, (int)STA_CFG_FILE ".m", (int)STA_CFG_FILE, 0) != 0) {
+        platform_log("ble_sta_cfg_failed", 0);
+        return;
+    }
+    if (!(c->flags & WS_BLE_FLAG_JOIN)) return;
+    if (!WS_STATE->ap_up) {                     /* Wi-Fi off now: the next power-up joins */
+        platform_log("ble_join_deferred", 0);
+        return;
+    }
+    platform_log("ble_join", c->ssid_len);
+    (void)platform_set_power(0, WS_POWER_OFF);
+    if (WS_STATE->stop_flag) return;
+    platform_log("ble_join_rc", (uint32_t)platform_set_power(0, WS_POWER_ACTIVE));
+}
+
+static void ble_worker_step(void) {
+    ws_ble_creds c;
+    if (WS_STATE->ble_bad >> 8) {
+        platform_log("ble_packet_refused", WS_STATE->ble_bad);
+        WS_STATE->ble_bad = 0;
+    }
+    if (!ble_poll(&c)) return;
+    platform_log("ble_creds", (uint32_t)c.ssid_len << 8 | c.psk_len);
+    if (ble_sta_write(&c) != 0) {
+        platform_log("ble_creds_write_failed", 0);
+        return;
+    }
+    ble_sta_apply(&c);
+}
+
 static void ws_worker(void) {
     /* The listener this thread was started with: it polls, accepts on and
      * closes this one, whatever WS_STATE->listen_fd holds later. */
@@ -1392,6 +1660,7 @@ static void ws_worker(void) {
             }
         }
         maintenance();
+        if (!WS_STATE->stop_flag) ble_worker_step();
         /* Per-file acks can record a photo without moving the watermark:
          * save on either change, here on the worker, never on the menu thread. */
         if (!WS_STATE->stop_flag &&
@@ -1455,8 +1724,10 @@ static void copy_val(char *dst, uint32_t cap, const char *v, uint32_t n) {
 /* Station-mode keys (mode=, sta_*) are not used by the mod itself: they are
  * handed to ap.sh unchanged through /tmp_bt/wifisync/sta.cfg (whole or not
  * at all, like the effective config). Without any, mode=ap is written. */
+static void ble_sta_append(char *out, uint32_t *o, uint32_t cap);
+
 static void write_sta_cfg(const char *text) {
-    char out[512];
+    char out[768];
     uint32_t o = 0;
     const char *p = text;
     uint32_t lines = 0;
@@ -1495,6 +1766,9 @@ static void write_sta_cfg(const char *text) {
         d = "sta_net=";
         while (*d && o + 3u < sizeof(out)) out[o++] = *d++;
         if (o + 2u < sizeof(out)) { out[o++] = (char)('1' + n); out[o++] = '\n'; }
+        /* A network sent over BLE (RAM only) wins until the camera restarts,
+         * unless the submenu asks for the camera's own AP. */
+        if (m != 1u) ble_sta_append(out, &o, sizeof(out));
     }
     if (write_file("/tmp_bt/wifisync/sta.cfg.m", out, o, 0) == 0)
         (void)sc3(SYS_rename, (int)"/tmp_bt/wifisync/sta.cfg.m", (int)"/tmp_bt/wifisync/sta.cfg", 0);
@@ -1658,6 +1932,7 @@ __attribute__((used)) void ws_on(int on) {
             save_state(ws_seq_floor(&WS_STATE->srv), ws_saved_floor(&WS_STATE->srv), 0);
         }
         WS_STATE->ready = 0;
+        ble_hook_remove();
         platform_log("mod_off", 0);
         return;
     }
@@ -1818,6 +2093,7 @@ __attribute__((used)) void ws_on(int on) {
         WS_STATE->ready = 0;
         return;
     }
+    ble_hook_install();                       /* optional: never refuses ON */
     platform_log("mod_active", 0);
 }
 

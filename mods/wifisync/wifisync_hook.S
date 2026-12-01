@@ -56,4 +56,32 @@ ws_resume:
     .word   0x079add31        /* libmpr 0x07144000 + 0x00869D30, Thumb bit set */
 #endif
 
+.section .text
+
+/* BLE provisioning (wifisync_ble.h): DILocationService::pvtSeCommonReqWriteEvt
+ * in libInfraBluetoothLowEnergy.so (+0x2E7C0 in the ILCE-6400 2.00 build).
+ *
+ *   +0  push.w {r4-r10, lr}
+ *   +4  sub.w  sp, sp, #0x350
+ *   +8  mov.w  r9, #0
+ *   +c  add    r7, sp, #0       <- resume here
+ *
+ * ws_ble_note(data, len) gets the write first and returns the resume address
+ * (library base + 0x2E7CC, Thumb bit set), which travels in the saved r12
+ * slot: the library is found at run time, so no RLC1 word is needed. Six
+ * words pushed keep the stack 8-byte aligned for the call. */
+.balign 4
+.global ws_ble_hook
+.hidden ws_ble_hook
+.thumb_func
+ws_ble_hook:
+    push    {r0, r1, r2, r3, r12, lr}
+    bl      ws_ble_note
+    str     r0, [sp, #16]
+    pop     {r0, r1, r2, r3, r12, lr}
+    push.w  {r4, r5, r6, r7, r8, r9, r10, lr}
+    sub.w   sp, sp, #0x350
+    mov.w   r9, #0
+    bx      r12
+
 .section .note.GNU-stack,"",%progbits

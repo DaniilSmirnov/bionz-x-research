@@ -302,14 +302,16 @@ def verify_mod() -> None:
     patch = bytes.fromhex(str(hook["tmpl_hex"]))
     check("hook_template_jump", patch[:4] == b"\xdf\xf8\x04\xf0"
           or patch[:6] == b"\x00\xbf\xdf\xf8\x00\xf0", patch.hex())
-    check("mod_size_under_64k", len(blob) < 65536, str(len(blob)))
+    # A tripwire for code growth, not a loader limit (code + bss <= 1 MiB, mlv2/core.c);
+    # upstream raised it to 128 KiB as well. The BLE provisioning hook took the file past 64 KiB.
+    check("mod_size_under_128k", len(blob) < 131072, str(len(blob)))
 
     # SMNU trailer follows header + hooks + code + RLC1.
     reloc_len = 8 + 1 * 32 + 1 * 4 + 4
     sub = 68 + 40 + info.code_size + reloc_len
     magic, count, cfg_off, _reserved, cfg_call = struct.unpack_from("<IBBHI", blob, sub)
     check("submenu_magic", magic == 0x554E4D53, hex(magic))
-    check("submenu_items_3", count == 3, str(count))
+    check("submenu_items_5", count == 5, str(count))   # + Network Mode, Wi-Fi Network
     check("submenu_cfg_offset_4", cfg_off == 4, str(cfg_off))
     check("submenu_cfg_hook", cfg_call != 0, hex(cfg_call))
     check("pack_reloc_single_word", len(pack.get("reloc_words", [])) == 1,
