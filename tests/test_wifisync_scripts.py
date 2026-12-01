@@ -332,8 +332,8 @@ up; echo "rc=$?" >> "$T/calls"
 
     def test_standby_and_active_report_wl_failure(self) -> None:
         text = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn('standby) wl -i "$IFACE" pm 2 2>>"$LOG" && echo', text)
-        self.assertIn('active) wl -i "$IFACE" pm 0 2>>"$LOG" && echo', text)
+        self.assertIn('standby) wl -i "$IFACE" pm 2 2>>"$LOG" && set_state STANDBY', text)
+        self.assertIn('active) wl -i "$IFACE" pm 0 2>>"$LOG" && set_state ACTIVE', text)
 
 class WifiSyncAdapterLifecycleTest(unittest.TestCase):
     """No suite executes wifisync_mod.c (raw ARM syscalls), so the ON gate is

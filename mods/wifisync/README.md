@@ -104,6 +104,16 @@ binary on raw EABI syscalls, one DISCOVER/OFFER/REQUEST/ACK exchange, prints
 and in Unicorn with emulated syscalls (`test_wifisync_dhcpc_unicorn.py`).
 No lease renewal yet. **Not run on a camera yet.**
 
+Menu: `Network Mode` (From config / Camera AP / Join Wi-Fi) and `Wi-Fi Network`
+(Network 1..4 = `sta_ssid`, `sta_ssid_2`..`sta_ssid_4`) in the WiFiSync submenu;
+the mod appends them to `sta.cfg` and `ap.sh` takes the last value of a key.
+Like the AP channel, they apply at the next ON. The build also packs
+`WiFiStatus.mod` (`wifisync_status.c`): an action item with no hooks whose Mods
+row shows the network state from `ap.state` (`192.168.1.40`, `AP 36/80`,
+`Joining`, `No network`, `No IP`, `Off`) through Mod Loader v2's `FSL1` status
+text; press it to refresh (the loader closes the menu, reopen Mods).
+`test_wifisync_status_unicorn.py` runs it in Unicorn for each state.
+
 **Turn WiFiSync OFF before powering the camera off.** OFF drops the AP,
 unloads `bcmdhd` and drives WL_REG_ON low.
 

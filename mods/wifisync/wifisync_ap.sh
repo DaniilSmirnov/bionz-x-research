@@ -18,13 +18,14 @@ val() {
 }
 # Station-mode keys (mode=, sta_*), written by the mod next to the config.
 STA_CFG=$DIR/sta.cfg
+# The last line of a key wins: the mod appends the submenu choices.
 sval() {
-  key=$1
+  key=$1 found=
   [ -f "$STA_CFG" ] || return 1
   while IFS='=' read -r k v; do
-    [ "$k" = "$key" ] && { echo "$v"; return 0; }
+    [ "$k" = "$key" ] && found=1 && out=$v
   done < "$STA_CFG"
-  return 1
+  [ -n "$found" ] && echo "$out"
 }
 loaded() { grep -q "^$1 " /proc/modules 2>/dev/null; }
 ins_if() {
@@ -125,27 +126,53 @@ sta_completed() {
     read -r st 2>/dev/null < /sys/class/net/$IFACE/operstate && [ "$st" = up ]
   fi
 }
+# Shell only: the firmware BusyBox has no sed, head or tail.
 wlan_ip() {
-  ifconfig "$IFACE" 2>/dev/null | sed -n 's/.*inet addr:\([0-9.]*\).*/\1/p' | head -n 1
+  for w in $(ifconfig "$IFACE" 2>/dev/null); do
+    case "$w" in addr:[0-9]*) echo "${w#addr:}"; return 0 ;; esac
+  done
+  return 1
+}
+# Keep the fields of ap.state (mode, ssid, ip) and change only state=.
+set_state() {
+  rest=
+  if [ -f "$STATE" ]; then
+    read -r line < "$STATE"
+    for w in $line; do
+      case "$w" in state=*) ;; *) rest="$rest $w" ;; esac
+    done
+  fi
+  echo "state=$1$rest" > "$STATE"
+}
+# Station-mode failure: recorded for the WiFi Status item, then rc.
+sta_fail() {
+  echo "state=FAIL mode=sta reason=$1 ssid=${ssid:-}" > "$STATE"
+  say "sta_fail $1"
+  return "$2"
 }
 have_ip() { [ -n "$(wlan_ip)" ]; }
 # Station mode: join an existing network (a phone hotspot, a home router)
 # instead of starting the AP. The phone or PC then finds the camera on that
 # network (the PC client: --discover). Same caps as `up`: within 30 s.
 sta_up() {
-  ssid=$(sval sta_ssid) || { say sta_no_ssid; return 6; }
-  psk=$(sval sta_psk) || psk=
+  # Network 1 is sta_ssid/sta_psk; 2..4 are sta_ssid_N/sta_psk_N (submenu).
+  net=$(sval sta_net) || net=1
+  case "$net" in 2|3|4) sfx=_$net ;; *) sfx= ;; esac
+  ssid=$(sval "sta_ssid$sfx") || sta_fail config 6 || return 6
+  psk=$(sval "sta_psk$sfx") || psk=
   sip=$(sval sta_ip) || sip=
   smask=$(sval sta_mask) || smask=255.255.255.0
   sgw=$(sval sta_gw) || sgw=
   nvram=$(val nvram) || nvram=high/bcm4339_H_14.txt
   country=$(val country) || country=
-  [ -n "$ssid" ] || { say sta_no_ssid; return 6; }
-  case ${#psk} in 0) ;; [8-9]|[1-5][0-9]|6[0-3]) ;; *) say sta_bad_psk; return 6 ;; esac
+  [ -n "$ssid" ] || { sta_fail config 6; return 6; }
+  case ${#psk} in 0) ;; [8-9]|[1-5][0-9]|6[0-3]) ;; *) sta_fail config 6; return 6 ;; esac
   if sony_holds_chip; then
     say "busy Sony WiFi ON"
+    sta_fail busy 3
     return 3
   fi
+  echo "state=JOINING mode=sta ssid=$ssid" > "$STATE"
   : > "$DIR/owned"
   load_wlan "$nvram" 1 || return 1
   stop_user
@@ -171,7 +198,7 @@ sta_up() {
   chmod 600 "$DIR/wpa.conf"
   wpa_supplicant -B -Dnl80211 -i "$IFACE" -c "$DIR/wpa.conf" -P "$DIR/wpa.pid" -f "$DIR/wpa.log"
   ours "$DIR/wpa.pid" wpa_supplicant || { say wpa_not_running; return 5; }
-  retry_ms 12000 500 sta_completed || { say "sta_not_associated $ssid"; return 7; }
+  retry_ms 12000 500 sta_completed || { sta_fail assoc 7; return 7; }
   if [ -n "$sip" ]; then
     ifconfig "$IFACE" "$sip" netmask "$smask" up
     [ -n "$sgw" ] && route add default gw "$sgw" "$IFACE" 2>>"$LOG"
@@ -187,7 +214,7 @@ sta_up() {
       lease=$("$dc" "$IFACE" 10 2>>"$LOG")
       rc=$?
       say "dhcpc rc=$rc $lease"
-      [ "$rc" = 0 ] || { say sta_no_ip; return 9; }
+      [ "$rc" = 0 ] || { sta_fail noip 9; return 9; }
       lip=; lmask=255.255.255.0; lgw=
       for kv in $lease; do
         case "$kv" in
@@ -196,7 +223,7 @@ sta_up() {
           router=*) lgw=${kv#router=} ;;
         esac
       done
-      [ -n "$lip" ] || { say sta_no_ip; return 9; }
+      [ -n "$lip" ] || { sta_fail noip 9; return 9; }
       ifconfig "$IFACE" "$lip" netmask "$lmask" up
       if [ -n "$lgw" ] && [ "$lgw" != 0.0.0.0 ]; then
         route del default 2>/dev/null
@@ -216,10 +243,10 @@ sta_up() {
     elif command -v dhclient >/dev/null 2>&1; then
       dhclient -pf "$DIR/dhcpc.pid" -lf "$DIR/dhclient.leases" "$IFACE" >>"$LOG" 2>&1 &
     else
-      say sta_no_dhcp_client_set_sta_ip
+      sta_fail noip 8
       return 8
     fi
-    [ -n "$dc" ] || retry_ms 10000 500 have_ip || { say sta_no_ip; return 9; }
+    [ -n "$dc" ] || retry_ms 10000 500 have_ip || { sta_fail noip 9; return 9; }
   fi
   ip=$(wlan_ip)
   echo "state=ACTIVE mode=sta ssid=$ssid ip=$ip" > "$STATE"
@@ -314,8 +341,8 @@ up() {
 case "${1:-status}" in
   up) up ;;
   down) down ;;
-  standby) wl -i "$IFACE" pm 2 2>>"$LOG" && echo 'state=STANDBY' > "$STATE" ;;
-  active) wl -i "$IFACE" pm 0 2>>"$LOG" && echo 'state=ACTIVE' > "$STATE" ;;
+  standby) wl -i "$IFACE" pm 2 2>>"$LOG" && set_state STANDBY ;;
+  active) wl -i "$IFACE" pm 0 2>>"$LOG" && set_state ACTIVE ;;
   status) cat "$STATE" 2>/dev/null || echo 'state=OFF' ;;
   *) echo 'usage: ap.sh up|down|standby|active|status' >&2; exit 2 ;;
 esac

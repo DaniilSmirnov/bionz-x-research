@@ -99,6 +99,8 @@ python3 -m tools.research.pack_mod_v2 \
   --submenu-item "Standby Mode:0:Low-Power Wi-Fi|Deep Sleep (BLE)" \
   --submenu-item "AP Width:0:80 MHz|40 MHz|20 MHz" \
   --submenu-item "AP Channel:0:Ch 36|Ch 40|Ch 44|Ch 48" \
+  --submenu-item "Network Mode:0:From config|Camera AP|Join Wi-Fi" \
+  --submenu-item "Wi-Fi Network:0:Network 1|Network 2|Network 3|Network 4" \
   --out "$OUT/WiFiSync.mod" | tee "$OUT/pack.json"
 
 # Mod Loader v2 refuses a module whose code + bss exceed 1 MiB
@@ -117,5 +119,17 @@ command -v arm-none-eabi-gcc >/dev/null 2>&1 && DHCPC_CC=arm-none-eabi-gcc
   -nostartfiles -static -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables \
   -Wall -Wextra -Werror -Wl,-e,_start -Wl,--build-id=none -Wl,-Ttext-segment=0x10000 \
   "$MD/wifisync_dhcpc.c" -lgcc -o "$OUT/wifisync_dhcpc"
+
+# "WiFi Status": an action item in the Mods tab that shows WiFiSync's network
+# state (reads /tmp_bt/wifisync/ap.state on press). No hooks.
+arm-linux-gnueabi-gcc "${common[@]}" -c "$MD/wifisync_status.c" -o "$OUT/wifisync_status.o"
+arm-linux-gnueabi-ld --build-id=none -T tools/native_camera/mlv2/mod_v2.ld "$OUT/wifisync_status.o" \
+  -o "$OUT/wifisync_status.elf"
+if arm-linux-gnueabi-objdump -d "$OUT/wifisync_status.elf" | grep -qE "<(__aeabi_[a-z0-9]+|memcpy|memset)>"; then
+  echo "unexpected runtime helper imported by wifisync_status.elf" >&2
+  exit 1
+fi
+python3 -m tools.research.pack_mod_v2 --elf "$OUT/wifisync_status.elf" --name "WiFi Status" \
+  --action --on st_life --bss 32 --out "$OUT/WiFiStatus.mod" > "$OUT/status-pack.json"
 
 sha256sum "$OUT/WiFiSync.mod" > "$OUT/WiFiSync.mod.sha256"

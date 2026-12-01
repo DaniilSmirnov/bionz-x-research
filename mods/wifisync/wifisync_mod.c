@@ -331,7 +331,8 @@ extern uint8_t __smod_bss[] __attribute__((visibility("hidden")));
 
 struct ws_mod_state {
     uint32_t   magic;
-    uint8_t    cfg[8];              /* SMNU values: [0] standby, [1] width, [2] channel */
+    uint8_t    cfg[8];              /* SMNU values: [0] standby, [1] width, [2] channel,
+                                     * [3] network mode, [4] Wi-Fi network */
     ws_server  srv;
     uint8_t    io[WS_CHUNK_DEFAULT];
     struct {
@@ -1482,6 +1483,18 @@ static void write_sta_cfg(const char *text) {
     if (o == 0) {
         const char *d = "mode=ap\n";
         while (*d) out[o++] = *d++;
+    }
+    {
+        /* Submenu choices, appended last: ap.sh takes the last line of a key.
+         * cfg[3] Network Mode: 0 = as wifisync.cfg, 1 = Camera AP, 2 = Join Wi-Fi.
+         * cfg[4] Wi-Fi Network: 0..3 = sta_ssid / sta_ssid_2..4. */
+        uint8_t m = WS_STATE->cfg[3], n = WS_STATE->cfg[4];
+        const char *d = m == 1u ? "mode=ap\n" : (m == 2u ? "mode=sta\n" : "");
+        while (*d && o + 1u < sizeof(out)) out[o++] = *d++;
+        if (n > 3u) n = 0;
+        d = "sta_net=";
+        while (*d && o + 3u < sizeof(out)) out[o++] = *d++;
+        if (o + 2u < sizeof(out)) { out[o++] = (char)('1' + n); out[o++] = '\n'; }
     }
     if (write_file("/tmp_bt/wifisync/sta.cfg.m", out, o, 0) == 0)
         (void)sc3(SYS_rename, (int)"/tmp_bt/wifisync/sta.cfg.m", (int)"/tmp_bt/wifisync/sta.cfg", 0);
