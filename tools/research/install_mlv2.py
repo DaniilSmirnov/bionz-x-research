@@ -47,16 +47,24 @@ def main():
         R["steps"].append({"exec": c, "status": r["status"], "flags": r["flags"], "out": out})
         return out
 
+    def find_im(d):
+        # im.elf is usually PID 149, but not after every boot; reading 149 when it is a
+        # thread or another process fails with ECHILD (-10). Only process leaders are listed.
+        out = ex(d, 'for p in /proc/[0-9]*; do [ "$(cat $p/comm 2>/dev/null)" = im.elf ] && echo ${p#/proc/}; done')
+        pids = [int(l) for l in out.split() if l.isdigit()]
+        return pids[0] if len(pids) == 1 else None
+
     def hooks(d):
-        return {k: d.memory(149, addr, n).hex() for k, (addr, n) in HOOKS.items()}
+        return {k: d.memory(pid, addr, n).hex() for k, (addr, n) in HOOKS.items()}
 
     with connect("extcmd") as d:
         R["uptime_before"] = ex(d, "cat /proc/uptime").strip()
-        R["comm"] = ex(d, "cat /proc/149/comm").strip()
+        pid = find_im(d)
+        R["im_pid"] = pid
+        if pid is None:
+            raise SystemExit("im.elf not found (or more than one); nothing changed. Is the camera fully booted?")
         R["hooks_before"] = hooks(d)
-        if R["comm"] != "im.elf":
-            R["stopped"] = "PID 149 is not im.elf; nothing changed"
-        else:
+        if True:
             ex(d, "mkdir -p /tmp_bt/mlv2 /tmp_bt/mods")
             R["steps"].append({"push": "guard", **d.push(GUARD, guard)})
             R["steps"].append({"push": "request", **d.push(REQ, req)})
