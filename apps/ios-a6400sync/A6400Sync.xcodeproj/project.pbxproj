@@ -1,0 +1,437 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		09212A8EB36DFBAC7ECA862E /* Views.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C5BD989A70CBD5D690BB408 /* Views.swift */; };
+		191D89EEB5F55F497F9DD0BD /* EditorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0D3657D7003F13393A66A46 /* EditorView.swift */; };
+		1C9BA61791A2A4828029AF26 /* vision3-800t.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = 2ACF25858BC0C6A5BC079047 /* vision3-800t.cube33 */; };
+		206BD6595E0F9CD23CB9E156 /* eterna-bleach-bypass.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = 3B91DE4D6E44975E5412AA88 /* eterna-bleach-bypass.cube33 */; };
+		47585993289BA0F0B31621BF /* velvia.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = B11B2FA9562B69CCC6B91EC4 /* velvia.cube33 */; };
+		4A34D9BC6730AFB0F4309435 /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AB666CE583B2B654228EDCB /* Models.swift */; };
+		4E855D8FE02104FACA669937 /* astia.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = A09C1EA0B22F5F2D30EB7851 /* astia.cube33 */; };
+		5055D03B7B92C76DD8245EE9 /* Network.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51EC9E29587F3B0E324A772D /* Network.swift */; };
+		5DB4CE732DFAC327D7961E6C /* CameraWiFiProvisioner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B259A0A7AA9C427F59C949E1 /* CameraWiFiProvisioner.swift */; };
+		70A9D37BF283FBA63E6374B2 /* acros.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = 30EF1683FF4F1377C6A8F1B9 /* acros.cube33 */; };
+		85F6C701268D9B30B9EDA402 /* nostalgic-neg.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = F5BEDD4AD73E6B12B248E185 /* nostalgic-neg.cube33 */; };
+		88B414FC81D5D02DB168B47B /* GalleryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09D34EDF87EA6DBE857A8223 /* GalleryView.swift */; };
+		969CA71D49D8E6B4D5F3FDFE /* SyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF9E7336D8B288EC052134B2 /* SyncStore.swift */; };
+		96F30EA5A29B464B9DD7365C /* SavedNetworks.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF9F10E6BE0B3C894F1C41BF /* SavedNetworks.swift */; };
+		9EB846BF5AF56DB5598D65DE /* CameraClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A1C8E92FD5A0BCA7B122E4D /* CameraClient.swift */; };
+		A056D183B6062EF7CE70A11C /* looks.json in Resources */ = {isa = PBXBuildFile; fileRef = C826AB77E14E168008CE94CA /* looks.json */; };
+		A413A05D454669341F3C8720 /* reala-ace.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = 07C8E61A88B1C66294175178 /* reala-ace.cube33 */; };
+		AD129C024334535BE122625B /* SyncEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = A5A0B01DD31E21ADFB110882 /* SyncEngine.swift */; };
+		B80CD55D4375FB68993DAE60 /* classic-neg.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = EBB169C92322E9B24E8F755C /* classic-neg.cube33 */; };
+		B83C4DBB4567B334CE6C5596 /* LooksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DA97D78CA3A0F378DF657580 /* LooksView.swift */; };
+		BCC82EFFFF43D792F6BB0E28 /* eterna.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = AB8EA1226951266A55C82E6D /* eterna.cube33 */; };
+		C69D09A56265B1A85B0BD64D /* CameraNetworkSender.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE22DB77995DBD8A749F244A /* CameraNetworkSender.swift */; };
+		C908C70EF71CAA5CC73B6E41 /* LookEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78C68C96FAE5A54D6F72D1E7 /* LookEngine.swift */; };
+		CE9C50A12F95E24DEAD97F9E /* LookModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = ACBE9BF9289AAE1CCE2B050F /* LookModel.swift */; };
+		D5CC65CC122633A22D4F8F73 /* pro-negative.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = A1030EBBD5C06C49D51F7991 /* pro-negative.cube33 */; };
+		D5E66558BE303DE8F1DA7372 /* classic-chrome.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = 30DC8DE264AC9FC5BE7A7E05 /* classic-chrome.cube33 */; };
+		E3EF47D62DC95C62F5AA8D5A /* portra-400.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = A75391145255301DE2657760 /* portra-400.cube33 */; };
+		E66332EF847F705C0C0AAF46 /* gold-200.cube33 in Resources */ = {isa = PBXBuildFile; fileRef = CB4FE18BAA344CBF4C8D9D25 /* gold-200.cube33 */; };
+		E71D8EFEFB02D55EC7A32395 /* HomeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2D030CB16D2CDE8784A5524E /* HomeView.swift */; };
+		EAFD72D608B4DEB65F5B8F24 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F006CA2B0325A3F2A6CA92D9 /* SettingsView.swift */; };
+		F52B7A13DACD2FB2DBBDD65C /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 03F3B7C5DDA6DCD33C58607D /* Assets.xcassets */; };
+		F942254F8A036F860F916BC8 /* BLEWiFiSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19B637232C281019800C2381 /* BLEWiFiSection.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		03F3B7C5DDA6DCD33C58607D /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		07C8E61A88B1C66294175178 /* reala-ace.cube33 */ = {isa = PBXFileReference; path = "reala-ace.cube33"; sourceTree = "<group>"; };
+		09D34EDF87EA6DBE857A8223 /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
+		12AF861354364530BA31B8AD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		139999C78E015E7717A5789A /* A6400Sync.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = A6400Sync.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		19B637232C281019800C2381 /* BLEWiFiSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BLEWiFiSection.swift; sourceTree = "<group>"; };
+		2ACF25858BC0C6A5BC079047 /* vision3-800t.cube33 */ = {isa = PBXFileReference; path = "vision3-800t.cube33"; sourceTree = "<group>"; };
+		2D030CB16D2CDE8784A5524E /* HomeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeView.swift; sourceTree = "<group>"; };
+		30DC8DE264AC9FC5BE7A7E05 /* classic-chrome.cube33 */ = {isa = PBXFileReference; path = "classic-chrome.cube33"; sourceTree = "<group>"; };
+		30EF1683FF4F1377C6A8F1B9 /* acros.cube33 */ = {isa = PBXFileReference; path = acros.cube33; sourceTree = "<group>"; };
+		3B91DE4D6E44975E5412AA88 /* eterna-bleach-bypass.cube33 */ = {isa = PBXFileReference; path = "eterna-bleach-bypass.cube33"; sourceTree = "<group>"; };
+		4C5BD989A70CBD5D690BB408 /* Views.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Views.swift; sourceTree = "<group>"; };
+		51EC9E29587F3B0E324A772D /* Network.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Network.swift; sourceTree = "<group>"; };
+		5A1C8E92FD5A0BCA7B122E4D /* CameraClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraClient.swift; sourceTree = "<group>"; };
+		78C68C96FAE5A54D6F72D1E7 /* LookEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookEngine.swift; sourceTree = "<group>"; };
+		8AB666CE583B2B654228EDCB /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		A09C1EA0B22F5F2D30EB7851 /* astia.cube33 */ = {isa = PBXFileReference; path = astia.cube33; sourceTree = "<group>"; };
+		A1030EBBD5C06C49D51F7991 /* pro-negative.cube33 */ = {isa = PBXFileReference; path = "pro-negative.cube33"; sourceTree = "<group>"; };
+		A5A0B01DD31E21ADFB110882 /* SyncEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncEngine.swift; sourceTree = "<group>"; };
+		A75391145255301DE2657760 /* portra-400.cube33 */ = {isa = PBXFileReference; path = "portra-400.cube33"; sourceTree = "<group>"; };
+		AB8EA1226951266A55C82E6D /* eterna.cube33 */ = {isa = PBXFileReference; path = eterna.cube33; sourceTree = "<group>"; };
+		ACBE9BF9289AAE1CCE2B050F /* LookModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookModel.swift; sourceTree = "<group>"; };
+		B11B2FA9562B69CCC6B91EC4 /* velvia.cube33 */ = {isa = PBXFileReference; path = velvia.cube33; sourceTree = "<group>"; };
+		B259A0A7AA9C427F59C949E1 /* CameraWiFiProvisioner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraWiFiProvisioner.swift; sourceTree = "<group>"; };
+		BF9E7336D8B288EC052134B2 /* SyncStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncStore.swift; sourceTree = "<group>"; };
+		C826AB77E14E168008CE94CA /* looks.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = looks.json; sourceTree = "<group>"; };
+		CB4FE18BAA344CBF4C8D9D25 /* gold-200.cube33 */ = {isa = PBXFileReference; path = "gold-200.cube33"; sourceTree = "<group>"; };
+		CE22DB77995DBD8A749F244A /* CameraNetworkSender.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraNetworkSender.swift; sourceTree = "<group>"; };
+		DA97D78CA3A0F378DF657580 /* LooksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LooksView.swift; sourceTree = "<group>"; };
+		E085F994E553910FE0B0F84A /* A6400Sync.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = A6400Sync.entitlements; sourceTree = "<group>"; };
+		E0D3657D7003F13393A66A46 /* EditorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorView.swift; sourceTree = "<group>"; };
+		EBB169C92322E9B24E8F755C /* classic-neg.cube33 */ = {isa = PBXFileReference; path = "classic-neg.cube33"; sourceTree = "<group>"; };
+		EF9F10E6BE0B3C894F1C41BF /* SavedNetworks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SavedNetworks.swift; sourceTree = "<group>"; };
+		F006CA2B0325A3F2A6CA92D9 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		F5BEDD4AD73E6B12B248E185 /* nostalgic-neg.cube33 */ = {isa = PBXFileReference; path = "nostalgic-neg.cube33"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0DF8BFBBB246C8787E11070E /* A6400Sync */ = {
+			isa = PBXGroup;
+			children = (
+				E085F994E553910FE0B0F84A /* A6400Sync.entitlements */,
+				03F3B7C5DDA6DCD33C58607D /* Assets.xcassets */,
+				19B637232C281019800C2381 /* BLEWiFiSection.swift */,
+				5A1C8E92FD5A0BCA7B122E4D /* CameraClient.swift */,
+				CE22DB77995DBD8A749F244A /* CameraNetworkSender.swift */,
+				B259A0A7AA9C427F59C949E1 /* CameraWiFiProvisioner.swift */,
+				E0D3657D7003F13393A66A46 /* EditorView.swift */,
+				09D34EDF87EA6DBE857A8223 /* GalleryView.swift */,
+				2D030CB16D2CDE8784A5524E /* HomeView.swift */,
+				12AF861354364530BA31B8AD /* Info.plist */,
+				78C68C96FAE5A54D6F72D1E7 /* LookEngine.swift */,
+				ACBE9BF9289AAE1CCE2B050F /* LookModel.swift */,
+				DA97D78CA3A0F378DF657580 /* LooksView.swift */,
+				8AB666CE583B2B654228EDCB /* Models.swift */,
+				51EC9E29587F3B0E324A772D /* Network.swift */,
+				EF9F10E6BE0B3C894F1C41BF /* SavedNetworks.swift */,
+				F006CA2B0325A3F2A6CA92D9 /* SettingsView.swift */,
+				A5A0B01DD31E21ADFB110882 /* SyncEngine.swift */,
+				BF9E7336D8B288EC052134B2 /* SyncStore.swift */,
+				4C5BD989A70CBD5D690BB408 /* Views.swift */,
+				421E5DAE5DA88E085CDD5141 /* Looks */,
+			);
+			path = A6400Sync;
+			sourceTree = "<group>";
+		};
+		421E5DAE5DA88E085CDD5141 /* Looks */ = {
+			isa = PBXGroup;
+			children = (
+				30EF1683FF4F1377C6A8F1B9 /* acros.cube33 */,
+				A09C1EA0B22F5F2D30EB7851 /* astia.cube33 */,
+				30DC8DE264AC9FC5BE7A7E05 /* classic-chrome.cube33 */,
+				EBB169C92322E9B24E8F755C /* classic-neg.cube33 */,
+				3B91DE4D6E44975E5412AA88 /* eterna-bleach-bypass.cube33 */,
+				AB8EA1226951266A55C82E6D /* eterna.cube33 */,
+				CB4FE18BAA344CBF4C8D9D25 /* gold-200.cube33 */,
+				C826AB77E14E168008CE94CA /* looks.json */,
+				F5BEDD4AD73E6B12B248E185 /* nostalgic-neg.cube33 */,
+				A75391145255301DE2657760 /* portra-400.cube33 */,
+				A1030EBBD5C06C49D51F7991 /* pro-negative.cube33 */,
+				07C8E61A88B1C66294175178 /* reala-ace.cube33 */,
+				B11B2FA9562B69CCC6B91EC4 /* velvia.cube33 */,
+				2ACF25858BC0C6A5BC079047 /* vision3-800t.cube33 */,
+			);
+			path = Looks;
+			sourceTree = "<group>";
+		};
+		653CA7B8E02E93E670E2D363 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				139999C78E015E7717A5789A /* A6400Sync.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		843FC26CD607070238B388E3 = {
+			isa = PBXGroup;
+			children = (
+				0DF8BFBBB246C8787E11070E /* A6400Sync */,
+				653CA7B8E02E93E670E2D363 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		E1F4F4673E931C52A2748BC9 /* A6400Sync */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 9237B193676EBFFE3DD50194 /* Build configuration list for PBXNativeTarget "A6400Sync" */;
+			buildPhases = (
+				6177BAF0E473570A72603909 /* Sources */,
+				C1BE53764AEF35A172E15A63 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = A6400Sync;
+			packageProductDependencies = (
+			);
+			productName = A6400Sync;
+			productReference = 139999C78E015E7717A5789A /* A6400Sync.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		11B2A631F150ED6C8ABF97CB /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					E1F4F4673E931C52A2748BC9 = {
+						DevelopmentTeam = UY67AXLS69;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = 4A09DBFA3D2D2F90F90BC4F6 /* Build configuration list for PBXProject "A6400Sync" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 843FC26CD607070238B388E3;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 653CA7B8E02E93E670E2D363 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				E1F4F4673E931C52A2748BC9 /* A6400Sync */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		C1BE53764AEF35A172E15A63 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F52B7A13DACD2FB2DBBDD65C /* Assets.xcassets in Resources */,
+				70A9D37BF283FBA63E6374B2 /* acros.cube33 in Resources */,
+				4E855D8FE02104FACA669937 /* astia.cube33 in Resources */,
+				D5E66558BE303DE8F1DA7372 /* classic-chrome.cube33 in Resources */,
+				B80CD55D4375FB68993DAE60 /* classic-neg.cube33 in Resources */,
+				206BD6595E0F9CD23CB9E156 /* eterna-bleach-bypass.cube33 in Resources */,
+				BCC82EFFFF43D792F6BB0E28 /* eterna.cube33 in Resources */,
+				E66332EF847F705C0C0AAF46 /* gold-200.cube33 in Resources */,
+				A056D183B6062EF7CE70A11C /* looks.json in Resources */,
+				85F6C701268D9B30B9EDA402 /* nostalgic-neg.cube33 in Resources */,
+				E3EF47D62DC95C62F5AA8D5A /* portra-400.cube33 in Resources */,
+				D5CC65CC122633A22D4F8F73 /* pro-negative.cube33 in Resources */,
+				A413A05D454669341F3C8720 /* reala-ace.cube33 in Resources */,
+				47585993289BA0F0B31621BF /* velvia.cube33 in Resources */,
+				1C9BA61791A2A4828029AF26 /* vision3-800t.cube33 in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		6177BAF0E473570A72603909 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F942254F8A036F860F916BC8 /* BLEWiFiSection.swift in Sources */,
+				9EB846BF5AF56DB5598D65DE /* CameraClient.swift in Sources */,
+				C69D09A56265B1A85B0BD64D /* CameraNetworkSender.swift in Sources */,
+				5DB4CE732DFAC327D7961E6C /* CameraWiFiProvisioner.swift in Sources */,
+				191D89EEB5F55F497F9DD0BD /* EditorView.swift in Sources */,
+				88B414FC81D5D02DB168B47B /* GalleryView.swift in Sources */,
+				E71D8EFEFB02D55EC7A32395 /* HomeView.swift in Sources */,
+				C908C70EF71CAA5CC73B6E41 /* LookEngine.swift in Sources */,
+				CE9C50A12F95E24DEAD97F9E /* LookModel.swift in Sources */,
+				B83C4DBB4567B334CE6C5596 /* LooksView.swift in Sources */,
+				4A34D9BC6730AFB0F4309435 /* Models.swift in Sources */,
+				5055D03B7B92C76DD8245EE9 /* Network.swift in Sources */,
+				96F30EA5A29B464B9DD7365C /* SavedNetworks.swift in Sources */,
+				EAFD72D608B4DEB65F5B8F24 /* SettingsView.swift in Sources */,
+				AD129C024334535BE122625B /* SyncEngine.swift in Sources */,
+				969CA71D49D8E6B4D5F3FDFE /* SyncStore.swift in Sources */,
+				09212A8EB36DFBAC7ECA862E /* Views.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		617B2A324293AB90DFA7C0A0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = UY67AXLS69;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		632A31FE63517B4D850A22FF /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = A6400Sync/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bionz.a6400sync;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F5AFD5B12EBD1991381B77E9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = A6400Sync/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bionz.a6400sync;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		FC39749F65BA7DB46A514652 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = UY67AXLS69;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		4A09DBFA3D2D2F90F90BC4F6 /* Build configuration list for PBXProject "A6400Sync" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				617B2A324293AB90DFA7C0A0 /* Debug */,
+				FC39749F65BA7DB46A514652 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		9237B193676EBFFE3DD50194 /* Build configuration list for PBXNativeTarget "A6400Sync" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				632A31FE63517B4D850A22FF /* Debug */,
+				F5AFD5B12EBD1991381B77E9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 11B2A631F150ED6C8ABF97CB /* Project object */;
+}

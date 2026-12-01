@@ -1,0 +1,8 @@
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+testserver/wifisync_host
+testserver/data/
+testserver/state/
+tools/.venv/
