@@ -33,6 +33,9 @@ separate workstream.
 | `wifisync_core.[ch]` | Portable, freestanding core: ring queue, discovery, Smart Single-Best, CRC-32 slice-by-4, HTTP/1.1 subset (`/status`, `/events`, `/manifest`, `/file`, `/ack`), Range, power state machine. No libc, no heap. |
 | `wifisync_mod.c` | in-`im.elf` adapter: raw syscalls, Sony Fsys backend with identity checks, `ConPutWriteStill` interposition, WL_REG_ON GPIO ioctl, `/tmp_bt/wifisync/ap.sh` control, SMOD lifecycle. |
 | `wifisync_hook.S` | 12-byte `ConPutWriteStill` interposition trampoline (calls the counter, replays the prologue, resumes at `+8`). |
+| `wifisync_ble.h` | `WSYN` packet of `POST /network` (another network from the phone); `test_ble_parse.c` checks it on the host. |
+| `wifisync_dhcpc.c` | Static, libc-free ARM DHCP client for joining that network; `test_wifisync_dhcpc_unicorn.py`, `tests/test_wifisync_dhcpc.py`. |
+| `test_wlan_unicorn.py` | Sony Wi-Fi guard (`startWlan` hook) in Unicorn. |
 | `wifisync_ap.sh` | Canonical camera-side AP script (RAM-only, `/tmp_bt/wifisync` only). |
 | `wifisync.cfg` | Example `E:\mods\wifisync.cfg`. |
 | `build_wsl.sh` | Cross-build + pack (`SMOD v2`, `--bss 311296`, RLC1 for `libmpr.so`); `--target ilce_6400` (default) or `ilce_6400_8257`. |
@@ -86,33 +89,40 @@ derived from `sizeof(struct ws_mod_state)`.
    The first ON takes a few seconds (module load + AP start).
 4. Join `A6400-5G-SYNC` from the phone/PC and open `http://192.168.122.1:8765/status`.
 
-### Station mode (join a phone hotspot or a router)
+### AP password
 
-With `mode=sta` and `sta_ssid` / `sta_psk` in `wifisync.cfg`, `ap.sh up` loads
-`bcmdhd` in station mode (`op_mode=1`), joins that network with
-`wpa_supplicant` and takes an address with `udhcpc` (or `dhclient`), or uses a
-fixed `sta_ip` / `sta_mask` / `sta_gw`. The mod passes the `mode=` and `sta_*`
-lines unchanged to `ap.sh` in `/tmp_bt/wifisync/sta.cfg`; `ap.state` then holds
-`mode=sta ssid=... ip=...`. The PC client finds the camera with `--discover`
-(TCP `:8765` and `/status` on the host's own networks). When the card has no
-`mods/wifisync.cfg`, the mod reads `/tmp_bt/mods/wifisync.cfg`, which can be
-pushed over the USB debugger. The firmware has no DHCP client, so the build
-also produces `wifisync_dhcpc` (`wifisync_dhcpc.c`: a static, libc-free ARM
-binary on raw EABI syscalls, one DISCOVER/OFFER/REQUEST/ACK exchange, prints
-`ip= mask= router= lease=`); push it to `/tmp_bt/mods/wifisync_dhcpc` and
-`ap.sh` applies the lease. Tested on the host (`tests/test_wifisync_dhcpc.py`)
-and in Unicorn with emulated syscalls (`test_wifisync_dhcpc_unicorn.py`).
-No lease renewal yet. **Not run on a camera yet.**
+The AP passphrase is compiled into the mod and shown as the `AP Password`
+item of the WiFiSync submenu (8..17 letters or digits, so it fits a menu
+option); a `psk=` line in `wifisync.cfg` is ignored. It is not in the repo:
+`build_wsl.sh` reads `WIFISYNC_AP_PSK`, or the first line of the git-ignored
+`mods/wifisync/ap_psk.local`, and stops if neither is set.
 
-Menu: `Network Mode` (From config / Camera AP / Join Wi-Fi) and `Wi-Fi Network`
-(Network 1..4 = `sta_ssid`, `sta_ssid_2`..`sta_ssid_4`) in the WiFiSync submenu;
-the mod appends them to `sta.cfg` and `ap.sh` takes the last value of a key.
-Like the AP channel, they apply at the next ON. The build also packs
-`WiFiStatus.mod` (`wifisync_status.c`): an action item with no hooks whose Mods
-row shows the network state from `ap.state` (`192.168.1.40`, `AP 36/80`,
-`Joining`, `No network`, `No IP`, `Off`) through Mod Loader v2's `FSL1` status
-text; press it to refresh (the loader closes the menu, reopen Mods).
-`test_wifisync_status_unicorn.py` runs it in Unicorn for each state.
+### Another network from the phone (`POST /network`)
+
+The phone, joined to the camera AP, can send the camera another network
+(a phone hotspot or a home router): `POST /network` with the `WSYN` packet of
+`wifisync_ble.h` (SSID, passphrase, CRC-32; the `ble_` names are historical).
+The mod writes it to `/tmp_bt/wifisync/sta.cfg` and, with the join flag set,
+restarts Wi-Fi: `ap.sh up`
+loads `bcmdhd` in station mode (`op_mode=1`), joins with `wpa_supplicant` and
+takes an address with `wifisync_dhcpc` (`wifisync_dhcpc.c`: a static,
+libc-free ARM DHCP client, one DISCOVER/OFFER/REQUEST/ACK exchange; no lease
+renewal). `ap.state` then holds `mode=sta ssid=... ip=...`. The network stays
+in RAM only: after a camera restart, or if the join fails, WiFiSync is back on
+its own AP. The PC client finds the camera on that network with `--discover`.
+Push `wifisync_dhcpc` to `/tmp_bt/mods/wifisync_dhcpc` next to the mod.
+Tested on the host (`tests/test_wifisync_dhcpc.py`), in Unicorn
+(`test_wifisync_dhcpc_unicorn.py`) and on an ILCE-6400 (build 8.2.5.7).
+
+### Sony Wi-Fi guard
+
+While WiFiSync owns the radio, Sony's own Wi-Fi start (for example the
+smartphone transfer after a shot) would reload the driver under it and the
+camera rebooted. At ON the mod puts a 12-byte jump on `libWlanResource.so`
+`startWlan` (+0x4E28 on build 8.2.5.7); while `/tmp_bt/wifisync/owned` exists
+it returns -1, otherwise it replays the original prologue. OFF restores the
+bytes. If the library or the bytes differ, the guard is skipped and ON goes
+on. `test_wlan_unicorn.py` runs stock and hooked `startWlan` in Unicorn.
 
 **Turn WiFiSync OFF before powering the camera off.** OFF drops the AP,
 unloads `bcmdhd` and drives WL_REG_ON low.
